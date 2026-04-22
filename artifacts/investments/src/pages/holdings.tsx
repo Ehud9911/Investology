@@ -1,14 +1,13 @@
 import { useState } from "react";
 import { useListHoldings, useDeleteHolding, getListHoldingsQueryKey, useCreateHolding, useUpdateHolding, getGetPortfolioSummaryQueryKey, getGetAllocationQueryKey, getGetPerformanceQueryKey, getGetTopMoversQueryKey } from "@workspace/api-client-react";
-import { formatCurrency, formatPercent, formatDate } from "@/lib/format";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { formatCurrency, formatPercent } from "@/lib/format";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { ArrowUpRight, ArrowDownRight, Plus, Trash2, Edit2, Search, Filter } from "lucide-react";
+import { Plus, Trash2, Edit2, Search, Filter, ArrowUpRight, ArrowDownRight, Wallet } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { motion, AnimatePresence } from "framer-motion";
@@ -17,10 +16,11 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Badge } from "@/components/ui/badge";
 
 const holdingSchema = z.object({
   assetType: z.enum(["stock", "forex", "crypto", "gold"]),
-  symbol: z.string().min(1, "Symbol is required"),
+  symbol: z.string().min(1, "Symbol is required").toUpperCase(),
   name: z.string().min(1, "Name is required"),
   quantity: z.coerce.number().min(0.000001, "Quantity must be positive"),
   costBasis: z.coerce.number().min(0, "Cost basis must be positive"),
@@ -126,273 +126,297 @@ export default function Holdings() {
   );
 
   return (
-    <div className="space-y-8 pb-10">
-      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="space-y-6">
+      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
         <div>
-          <h1 className="text-3xl font-serif font-semibold tracking-tight">Holdings</h1>
-          <p className="text-muted-foreground mt-1">Manage your investment portfolio.</p>
+          <h1 className="text-2xl md:text-3xl font-sans font-semibold tracking-tight uppercase">Positions</h1>
+          <p className="text-xs font-mono text-muted-foreground uppercase tracking-widest mt-1">Current Portfolio Allocations</p>
         </div>
 
-        <Dialog open={isAddOpen} onOpenChange={(open) => {
-          setIsAddOpen(open);
-          if (!open) {
-            setEditingId(null);
-            form.reset();
-          }
-        }}>
-          <DialogTrigger asChild>
-            <Button className="shrink-0 gap-2">
-              <Plus size={16} />
-              Add Asset
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
-            <DialogHeader>
-              <DialogTitle>{editingId ? "Edit Holding" : "Add New Holding"}</DialogTitle>
-            </DialogHeader>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
-                <FormField
-                  control={form.control}
-                  name="assetType"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Asset Type</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!!editingId}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select type" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="stock">Stock</SelectItem>
-                          <SelectItem value="crypto">Crypto</SelectItem>
-                          <SelectItem value="forex">Forex</SelectItem>
-                          <SelectItem value="gold">Gold</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="symbol"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Symbol</FormLabel>
-                        <FormControl>
-                          <Input placeholder="AAPL" {...field} disabled={!!editingId} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Name</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Apple Inc." {...field} disabled={!!editingId} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="quantity"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Quantity</FormLabel>
-                        <FormControl>
-                          <Input type="number" step="any" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="costBasis"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Avg Cost</FormLabel>
-                        <FormControl>
-                          <Input type="number" step="any" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <FormField
-                  control={form.control}
-                  name="notes"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Notes (Optional)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Why did you buy?" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <div className="pt-4 flex justify-end">
-                  <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
-                    {editingId ? "Save Changes" : "Add Holding"}
-                  </Button>
-                </div>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
-      </header>
-
-      <div className="flex flex-col sm:flex-row gap-4 items-center justify-between bg-card p-4 rounded-lg border border-border">
-        <div className="relative w-full sm:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
-          <Input 
-            placeholder="Search holdings..." 
-            className="pl-9"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-        <div className="w-full sm:w-auto flex items-center gap-2">
-          <Filter size={16} className="text-muted-foreground" />
+        <div className="flex w-full sm:w-auto items-center gap-2">
+          <div className="relative flex-1 sm:w-48">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" size={14} />
+            <Input 
+              placeholder="Search ticker..." 
+              className="pl-8 h-8 text-xs font-mono bg-card border-border rounded-sm"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
           <Select value={filter} onValueChange={setFilter}>
-            <SelectTrigger className="w-full sm:w-40">
-              <SelectValue placeholder="All Assets" />
+            <SelectTrigger className="w-28 h-8 text-xs font-mono bg-card border-border rounded-sm">
+              <SelectValue placeholder="All" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Assets</SelectItem>
-              <SelectItem value="stock">Stocks</SelectItem>
-              <SelectItem value="crypto">Crypto</SelectItem>
-              <SelectItem value="forex">Forex</SelectItem>
-              <SelectItem value="gold">Gold</SelectItem>
+              <SelectItem value="all">ALL</SelectItem>
+              <SelectItem value="stock">STOCK</SelectItem>
+              <SelectItem value="crypto">CRYPTO</SelectItem>
+              <SelectItem value="forex">FOREX</SelectItem>
+              <SelectItem value="gold">GOLD</SelectItem>
             </SelectContent>
           </Select>
+          <Dialog open={isAddOpen} onOpenChange={(open) => {
+            setIsAddOpen(open);
+            if (!open) {
+              setEditingId(null);
+              form.reset();
+            }
+          }}>
+            <DialogTrigger asChild>
+              <Button size="sm" className="h-8 rounded-sm gap-1 px-3 text-xs uppercase font-bold tracking-wider">
+                <Plus size={14} /> Add
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px] border-border bg-card">
+              <DialogHeader>
+                <DialogTitle className="uppercase tracking-widest text-sm text-muted-foreground">{editingId ? "Edit Position" : "New Position"}</DialogTitle>
+              </DialogHeader>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-2">
+                  <FormField
+                    control={form.control}
+                    name="assetType"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs uppercase text-muted-foreground font-mono">Asset Class</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!!editingId}>
+                          <FormControl>
+                            <SelectTrigger className="font-mono text-sm">
+                              <SelectValue placeholder="Select type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="stock">STOCK</SelectItem>
+                            <SelectItem value="crypto">CRYPTO</SelectItem>
+                            <SelectItem value="forex">FOREX</SelectItem>
+                            <SelectItem value="gold">GOLD</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="symbol"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs uppercase text-muted-foreground font-mono">Ticker</FormLabel>
+                          <FormControl>
+                            <Input placeholder="AAPL" className="font-mono text-sm uppercase" {...field} disabled={!!editingId} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs uppercase text-muted-foreground font-mono">Name</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Apple Inc." className="text-sm" {...field} disabled={!!editingId} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="quantity"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs uppercase text-muted-foreground font-mono">Quantity</FormLabel>
+                          <FormControl>
+                            <Input type="number" step="any" className="font-mono text-sm" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="costBasis"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs uppercase text-muted-foreground font-mono">Avg Cost</FormLabel>
+                          <FormControl>
+                            <Input type="number" step="any" className="font-mono text-sm" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <FormField
+                    control={form.control}
+                    name="notes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs uppercase text-muted-foreground font-mono">Notes</FormLabel>
+                        <FormControl>
+                          <Input placeholder="..." className="text-sm" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <div className="pt-2 flex justify-end">
+                    <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="uppercase text-xs tracking-wider font-bold rounded-sm w-full">
+                      {editingId ? "Update Position" : "Execute Entry"}
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
         </div>
-      </div>
+      </header>
 
-      <div className="space-y-4">
-        {isLoading ? (
-          Array.from({ length: 4 }).map((_, i) => (
-            <Card key={i}><CardContent className="p-6"><Skeleton className="h-16 w-full" /></CardContent></Card>
-          ))
-        ) : filteredHoldings?.length === 0 ? (
-          <Card className="border-dashed">
-            <CardContent className="flex flex-col items-center justify-center p-12 text-center">
-              <div className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center mb-4">
-                <Search className="text-muted-foreground" size={24} />
-              </div>
-              <h3 className="text-lg font-medium">No holdings found</h3>
-              <p className="text-muted-foreground mt-1 max-w-sm">
-                {search || filter !== "all" 
-                  ? "Try adjusting your search or filters to find what you're looking for."
-                  : "You haven't added any assets to your portfolio yet. Add your first holding to get started."}
-              </p>
-              {!search && filter === "all" && (
-                <Button className="mt-6" onClick={() => setIsAddOpen(true)}>Add First Asset</Button>
-              )}
-            </CardContent>
-          </Card>
-        ) : (
-          <AnimatePresence mode="popLayout">
-            {filteredHoldings?.map((holding, i) => {
-              const isPositive = holding.profitLoss >= 0;
-              return (
-                <motion.div 
-                  key={holding.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.2, delay: i * 0.05 }}
-                >
-                  <Card className="hover:border-primary/30 transition-colors group overflow-hidden">
-                    <CardContent className="p-0">
-                      <div className="flex flex-col md:flex-row items-start md:items-center justify-between p-4 md:p-6 gap-4">
-                        <div className="flex items-center gap-4 w-full md:w-1/4">
-                          <div className={`w-10 h-10 rounded-lg flex items-center justify-center font-bold text-sm
-                            ${holding.assetType === 'stock' ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400' :
-                              holding.assetType === 'crypto' ? 'bg-orange-500/10 text-orange-600 dark:text-orange-400' :
-                              holding.assetType === 'gold' ? 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400' :
-                              'bg-green-500/10 text-green-600 dark:text-green-400'}`}
-                          >
-                            {holding.symbol.substring(0, 2)}
-                          </div>
-                          <div>
-                            <h3 className="font-semibold text-lg leading-tight">{holding.symbol}</h3>
-                            <p className="text-sm text-muted-foreground capitalize">{holding.name}</p>
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full md:w-3/4 items-center">
-                          <div className="flex flex-col">
-                            <span className="text-xs text-muted-foreground uppercase tracking-wider">Price</span>
-                            <span className="font-medium">{formatCurrency(holding.currentPrice)}</span>
-                          </div>
-                          <div className="flex flex-col">
-                            <span className="text-xs text-muted-foreground uppercase tracking-wider">Holdings</span>
-                            <span className="font-medium">{holding.quantity.toLocaleString(undefined, { maximumFractionDigits: 6 })}</span>
-                            <span className="text-xs text-muted-foreground">{formatCurrency(holding.currentValue)}</span>
-                          </div>
-                          <div className="flex flex-col">
-                            <span className="text-xs text-muted-foreground uppercase tracking-wider">Avg Cost</span>
-                            <span className="font-medium">{formatCurrency(holding.costBasis)}</span>
-                          </div>
-                          <div className="flex flex-col items-end text-right">
-                            <span className="text-xs text-muted-foreground uppercase tracking-wider">Total P/L</span>
-                            <span className={`font-medium ${isPositive ? 'text-[#4CAF50]' : 'text-destructive'}`}>
-                              {isPositive ? '+' : ''}{formatCurrency(holding.profitLoss)}
-                            </span>
-                            <span className={`text-xs flex items-center justify-end gap-0.5 ${isPositive ? 'text-[#4CAF50]' : 'text-destructive'}`}>
-                              {isPositive ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
-                              {formatPercent(Math.abs(holding.profitLossPct))}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="absolute right-4 top-4 md:relative md:right-0 md:top-0 opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary" onClick={() => handleEdit(holding)}>
-                            <Edit2 size={16} />
-                          </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive">
-                                <Trash2 size={16} />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Delete Holding?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Are you sure you want to remove {holding.symbol} from your portfolio? This action cannot be undone.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => handleDelete(holding.id)}>
-                                  Delete
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
+      {/* Desktop Table */}
+      <div className="hidden md:block rounded-md border border-border bg-card/50 overflow-hidden">
+        <table className="w-full text-sm">
+          <thead className="bg-secondary/30 text-xs font-mono text-muted-foreground uppercase border-b border-border">
+            <tr>
+              <th className="py-2.5 px-4 font-semibold text-left">Ticker</th>
+              <th className="py-2.5 px-4 font-semibold text-right">Last Price</th>
+              <th className="py-2.5 px-4 font-semibold text-right">Qty</th>
+              <th className="py-2.5 px-4 font-semibold text-right">Avg Cost</th>
+              <th className="py-2.5 px-4 font-semibold text-right">Mkt Value</th>
+              <th className="py-2.5 px-4 font-semibold text-right">Tot Return</th>
+              <th className="py-2.5 px-4 font-semibold text-center w-16">Act</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/50 font-mono">
+            {isLoading ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <tr key={i}>
+                  <td className="p-4" colSpan={7}><Skeleton className="h-6 w-full" /></td>
+                </tr>
+              ))
+            ) : filteredHoldings?.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="p-8 text-center text-muted-foreground font-sans">No positions found.</td>
+              </tr>
+            ) : (
+              filteredHoldings?.map((h) => {
+                const isPositive = h.profitLoss >= 0;
+                return (
+                  <tr key={h.id} className="hover:bg-secondary/20 transition-colors group">
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-3">
+                        <Badge variant="outline" className="text-[10px] w-14 justify-center border-border/50 bg-secondary/50 rounded-sm py-0 h-5 text-muted-foreground">
+                          {h.assetType}
+                        </Badge>
+                        <div className="flex flex-col">
+                          <span className="font-bold text-foreground">{h.symbol}</span>
+                          <span className="text-[10px] font-sans text-muted-foreground uppercase truncate max-w-[120px]">{h.name}</span>
                         </div>
                       </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
+                    </td>
+                    <td className="py-3 px-4 text-right tabular-nums">{formatCurrency(h.currentPrice)}</td>
+                    <td className="py-3 px-4 text-right tabular-nums">{h.quantity.toLocaleString(undefined, { maximumFractionDigits: 6 })}</td>
+                    <td className="py-3 px-4 text-right tabular-nums">{formatCurrency(h.costBasis)}</td>
+                    <td className="py-3 px-4 text-right font-semibold tabular-nums">{formatCurrency(h.currentValue)}</td>
+                    <td className="py-3 px-4 text-right tabular-nums">
+                      <div className={`flex flex-col items-end ${isPositive ? 'text-[#00c853]' : 'text-[#ff3b30]'}`}>
+                        <span className="font-medium">{isPositive ? '+' : ''}{formatCurrency(h.profitLoss)}</span>
+                        <span className="text-[11px]">{isPositive ? '▲' : '▼'} {formatPercent(Math.abs(h.profitLossPct))}</span>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      <div className="flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity gap-1">
+                        <button onClick={() => handleEdit(h)} className="p-1.5 text-muted-foreground hover:text-primary transition-colors rounded">
+                          <Edit2 size={14} />
+                        </button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <button className="p-1.5 text-muted-foreground hover:text-destructive transition-colors rounded">
+                              <Trash2 size={14} />
+                            </button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent className="border-border bg-card rounded-md max-w-sm">
+                            <AlertDialogHeader>
+                              <AlertDialogTitle className="uppercase text-sm tracking-widest text-muted-foreground font-mono">Close Position?</AlertDialogTitle>
+                              <AlertDialogDescription className="font-mono text-sm">
+                                Confirm removal of {h.symbol} from active holdings. This action is permanent.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter className="mt-4">
+                              <AlertDialogCancel className="rounded-sm font-mono text-xs uppercase h-8">Cancel</AlertDialogCancel>
+                              <AlertDialogAction className="rounded-sm font-mono text-xs uppercase h-8 bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => handleDelete(h.id)}>
+                                Execute
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Mobile Stacked Cards */}
+      <div className="md:hidden space-y-3">
+        {isLoading ? (
+           Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-32 w-full" />)
+        ) : filteredHoldings?.length === 0 ? (
+          <div className="p-8 text-center border border-border bg-card/50 text-muted-foreground text-sm uppercase font-mono rounded-md">
+            No positions
+          </div>
+        ) : (
+          filteredHoldings?.map((h) => {
+            const isPositive = h.profitLoss >= 0;
+            return (
+              <Card key={h.id} className="border-border bg-card/50 shadow-none rounded-md overflow-hidden">
+                <CardContent className="p-4 flex flex-col gap-3 font-mono">
+                  <div className="flex justify-between items-start">
+                    <div className="flex flex-col">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-base">{h.symbol}</span>
+                        <Badge variant="outline" className="text-[9px] py-0 px-1 border-border/50 text-muted-foreground">{h.assetType}</Badge>
+                      </div>
+                      <span className="text-[10px] font-sans uppercase text-muted-foreground">{h.name}</span>
+                    </div>
+                    <div className={`text-right flex flex-col items-end ${isPositive ? 'text-[#00c853]' : 'text-[#ff3b30]'}`}>
+                      <span className="font-bold">{isPositive ? '+' : ''}{formatCurrency(h.profitLoss)}</span>
+                      <span className="text-[10px]">{isPositive ? '▲' : '▼'} {formatPercent(Math.abs(h.profitLossPct))}</span>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-y-2 text-xs">
+                    <div className="flex flex-col">
+                      <span className="text-[10px] text-muted-foreground uppercase">Last Price</span>
+                      <span>{formatCurrency(h.currentPrice)}</span>
+                    </div>
+                    <div className="flex flex-col text-right">
+                      <span className="text-[10px] text-muted-foreground uppercase">Mkt Value</span>
+                      <span className="font-bold">{formatCurrency(h.currentValue)}</span>
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-[10px] text-muted-foreground uppercase">Qty</span>
+                      <span>{h.quantity}</span>
+                    </div>
+                    <div className="flex flex-col text-right">
+                      <span className="text-[10px] text-muted-foreground uppercase">Avg Cost</span>
+                      <span>{formatCurrency(h.costBasis)}</span>
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2 pt-2 border-t border-border/50 mt-1">
+                    <button onClick={() => handleEdit(h)} className="p-1.5 bg-secondary text-foreground rounded text-xs px-3 font-bold uppercase">Edit</button>
+                    <button onClick={() => handleDelete(h.id)} className="p-1.5 bg-destructive/20 text-destructive rounded text-xs px-3 font-bold uppercase">Close</button>
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          })
         )}
       </div>
     </div>
