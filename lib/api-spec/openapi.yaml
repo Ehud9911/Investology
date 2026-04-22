@@ -1,22 +1,24 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Investments tracking API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: holdings
+  - name: prices
+  - name: goals
+  - name: insights
+  - name: portfolio
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +26,224 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /holdings:
+    get:
+      operationId: listHoldings
+      tags: [holdings]
+      summary: List all holdings
+      parameters:
+        - name: assetType
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/AssetType"
+      responses:
+        "200":
+          description: Holdings list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Holding"
+    post:
+      operationId: createHolding
+      tags: [holdings]
+      summary: Add a new holding
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateHoldingInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Holding"
+  /holdings/{id}:
+    get:
+      operationId: getHolding
+      tags: [holdings]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Holding
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Holding"
+    patch:
+      operationId: updateHolding
+      tags: [holdings]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateHoldingInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Holding"
+    delete:
+      operationId: deleteHolding
+      tags: [holdings]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+  /prices:
+    get:
+      operationId: listPrices
+      tags: [prices]
+      summary: Current market prices for all tracked assets
+      responses:
+        "200":
+          description: Prices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AssetPrice"
+  /portfolio/summary:
+    get:
+      operationId: getPortfolioSummary
+      tags: [portfolio]
+      summary: Aggregate portfolio totals and P/L
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortfolioSummary"
+  /portfolio/allocation:
+    get:
+      operationId: getAllocation
+      tags: [portfolio]
+      summary: Allocation breakdown by asset type
+      responses:
+        "200":
+          description: Allocation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AllocationSlice"
+  /portfolio/performance:
+    get:
+      operationId: getPerformance
+      tags: [portfolio]
+      summary: Historical portfolio value series
+      parameters:
+        - name: range
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [7d, 30d, 90d, 1y]
+            default: 30d
+      responses:
+        "200":
+          description: Performance
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PerformancePoint"
+  /portfolio/top-movers:
+    get:
+      operationId: getTopMovers
+      tags: [portfolio]
+      summary: Best and worst performing holdings
+      responses:
+        "200":
+          description: Top movers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TopMovers"
+  /goals:
+    get:
+      operationId: listGoals
+      tags: [goals]
+      responses:
+        "200":
+          description: Goals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Goal"
+    post:
+      operationId: createGoal
+      tags: [goals]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGoalInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Goal"
+  /goals/{id}:
+    delete:
+      operationId: deleteGoal
+      tags: [goals]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+  /insights:
+    get:
+      operationId: listInsights
+      tags: [insights]
+      summary: Basic market insights
+      responses:
+        "200":
+          description: Insights
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Insight"
 components:
   schemas:
     HealthStatus:
@@ -31,6 +251,195 @@ components:
       properties:
         status:
           type: string
+      required: [status]
+    AssetType:
+      type: string
+      enum: [stock, forex, crypto, gold]
+    Holding:
+      type: object
       required:
-        - status
-
+        - id
+        - assetType
+        - symbol
+        - name
+        - quantity
+        - costBasis
+        - currentPrice
+        - currentValue
+        - profitLoss
+        - profitLossPct
+        - createdAt
+      properties:
+        id:
+          type: string
+        assetType:
+          $ref: "#/components/schemas/AssetType"
+        symbol:
+          type: string
+        name:
+          type: string
+        quantity:
+          type: number
+        costBasis:
+          type: number
+          description: Average price paid per unit
+        currentPrice:
+          type: number
+        currentValue:
+          type: number
+        profitLoss:
+          type: number
+        profitLossPct:
+          type: number
+        notes:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    CreateHoldingInput:
+      type: object
+      required: [assetType, symbol, name, quantity, costBasis]
+      properties:
+        assetType:
+          $ref: "#/components/schemas/AssetType"
+        symbol:
+          type: string
+        name:
+          type: string
+        quantity:
+          type: number
+        costBasis:
+          type: number
+        notes:
+          type: string
+    UpdateHoldingInput:
+      type: object
+      properties:
+        quantity:
+          type: number
+        costBasis:
+          type: number
+        notes:
+          type: string
+    AssetPrice:
+      type: object
+      required: [symbol, name, assetType, price, change24h, changePct24h]
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        assetType:
+          $ref: "#/components/schemas/AssetType"
+        price:
+          type: number
+        change24h:
+          type: number
+        changePct24h:
+          type: number
+    PortfolioSummary:
+      type: object
+      required:
+        - totalValue
+        - totalCost
+        - totalProfitLoss
+        - totalProfitLossPct
+        - dayChange
+        - dayChangePct
+        - holdingsCount
+      properties:
+        totalValue:
+          type: number
+        totalCost:
+          type: number
+        totalProfitLoss:
+          type: number
+        totalProfitLossPct:
+          type: number
+        dayChange:
+          type: number
+        dayChangePct:
+          type: number
+        holdingsCount:
+          type: integer
+    AllocationSlice:
+      type: object
+      required: [assetType, value, pct]
+      properties:
+        assetType:
+          $ref: "#/components/schemas/AssetType"
+        value:
+          type: number
+        pct:
+          type: number
+    PerformancePoint:
+      type: object
+      required: [date, value]
+      properties:
+        date:
+          type: string
+          format: date
+        value:
+          type: number
+    TopMovers:
+      type: object
+      required: [gainers, losers]
+      properties:
+        gainers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Holding"
+        losers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Holding"
+    Goal:
+      type: object
+      required: [id, name, targetAmount, currentAmount, progressPct, targetDate, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        targetAmount:
+          type: number
+        currentAmount:
+          type: number
+        progressPct:
+          type: number
+        targetDate:
+          type: string
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+    CreateGoalInput:
+      type: object
+      required: [name, targetAmount, targetDate]
+      properties:
+        name:
+          type: string
+        targetAmount:
+          type: number
+        targetDate:
+          type: string
+          format: date
+    Insight:
+      type: object
+      required: [id, title, body, sentiment, assetType, createdAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        sentiment:
+          type: string
+          enum: [bullish, bearish, neutral]
+        assetType:
+          $ref: "#/components/schemas/AssetType"
+        createdAt:
+          type: string
+          format: date-time

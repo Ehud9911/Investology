@@ -4,6 +4,16 @@
 
 pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
 
+## Artifacts
+
+- `investments` (react-vite, web) — Investment tracking dashboard for stocks, forex, crypto, and gold. Pages: dashboard, holdings, goals, insights.
+- `api-server` (express) — Backend with routes for `/holdings`, `/prices`, `/portfolio/*`, `/goals`, `/insights`. Uses an in-process price simulator (`src/lib/prices.ts`) for daily-stable mock market prices.
+
+## DB Tables
+
+- `holdings` — user investment positions (asset_type, symbol, name, quantity, cost_basis, notes).
+- `goals` — investment goals (name, target_amount, target_date).
+
 ## Stack
 
 - **Monorepo tool**: pnpm workspaces
