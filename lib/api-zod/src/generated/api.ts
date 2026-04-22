@@ -18,12 +18,30 @@ export const HealthCheckResponse = zod.object({
  * @summary List all holdings
  */
 export const ListHoldingsQueryParams = zod.object({
-  assetType: zod.enum(["stock", "forex", "crypto", "gold"]).optional(),
+  assetType: zod
+    .enum([
+      "stock",
+      "forex",
+      "crypto",
+      "gold",
+      "etf",
+      "unit_trust",
+      "retirement",
+    ])
+    .optional(),
 });
 
 export const ListHoldingsResponseItem = zod.object({
   id: zod.string(),
-  assetType: zod.enum(["stock", "forex", "crypto", "gold"]),
+  assetType: zod.enum([
+    "stock",
+    "forex",
+    "crypto",
+    "gold",
+    "etf",
+    "unit_trust",
+    "retirement",
+  ]),
   symbol: zod.string(),
   name: zod.string(),
   quantity: zod.number(),
@@ -41,7 +59,15 @@ export const ListHoldingsResponse = zod.array(ListHoldingsResponseItem);
  * @summary Add a new holding
  */
 export const CreateHoldingBody = zod.object({
-  assetType: zod.enum(["stock", "forex", "crypto", "gold"]),
+  assetType: zod.enum([
+    "stock",
+    "forex",
+    "crypto",
+    "gold",
+    "etf",
+    "unit_trust",
+    "retirement",
+  ]),
   symbol: zod.string(),
   name: zod.string(),
   quantity: zod.number(),
@@ -55,7 +81,15 @@ export const GetHoldingParams = zod.object({
 
 export const GetHoldingResponse = zod.object({
   id: zod.string(),
-  assetType: zod.enum(["stock", "forex", "crypto", "gold"]),
+  assetType: zod.enum([
+    "stock",
+    "forex",
+    "crypto",
+    "gold",
+    "etf",
+    "unit_trust",
+    "retirement",
+  ]),
   symbol: zod.string(),
   name: zod.string(),
   quantity: zod.number(),
@@ -80,7 +114,15 @@ export const UpdateHoldingBody = zod.object({
 
 export const UpdateHoldingResponse = zod.object({
   id: zod.string(),
-  assetType: zod.enum(["stock", "forex", "crypto", "gold"]),
+  assetType: zod.enum([
+    "stock",
+    "forex",
+    "crypto",
+    "gold",
+    "etf",
+    "unit_trust",
+    "retirement",
+  ]),
   symbol: zod.string(),
   name: zod.string(),
   quantity: zod.number(),
@@ -103,7 +145,15 @@ export const DeleteHoldingParams = zod.object({
 export const ListPricesResponseItem = zod.object({
   symbol: zod.string(),
   name: zod.string(),
-  assetType: zod.enum(["stock", "forex", "crypto", "gold"]),
+  assetType: zod.enum([
+    "stock",
+    "forex",
+    "crypto",
+    "gold",
+    "etf",
+    "unit_trust",
+    "retirement",
+  ]),
   price: zod.number(),
   change24h: zod.number(),
   changePct24h: zod.number(),
@@ -127,7 +177,15 @@ export const GetPortfolioSummaryResponse = zod.object({
  * @summary Allocation breakdown by asset type
  */
 export const GetAllocationResponseItem = zod.object({
-  assetType: zod.enum(["stock", "forex", "crypto", "gold"]),
+  assetType: zod.enum([
+    "stock",
+    "forex",
+    "crypto",
+    "gold",
+    "etf",
+    "unit_trust",
+    "retirement",
+  ]),
   value: zod.number(),
   pct: zod.number(),
 });
@@ -157,7 +215,15 @@ export const GetTopMoversResponse = zod.object({
   gainers: zod.array(
     zod.object({
       id: zod.string(),
-      assetType: zod.enum(["stock", "forex", "crypto", "gold"]),
+      assetType: zod.enum([
+        "stock",
+        "forex",
+        "crypto",
+        "gold",
+        "etf",
+        "unit_trust",
+        "retirement",
+      ]),
       symbol: zod.string(),
       name: zod.string(),
       quantity: zod.number(),
@@ -173,7 +239,15 @@ export const GetTopMoversResponse = zod.object({
   losers: zod.array(
     zod.object({
       id: zod.string(),
-      assetType: zod.enum(["stock", "forex", "crypto", "gold"]),
+      assetType: zod.enum([
+        "stock",
+        "forex",
+        "crypto",
+        "gold",
+        "etf",
+        "unit_trust",
+        "retirement",
+      ]),
       symbol: zod.string(),
       name: zod.string(),
       quantity: zod.number(),
@@ -217,7 +291,92 @@ export const ListInsightsResponseItem = zod.object({
   title: zod.string(),
   body: zod.string(),
   sentiment: zod.enum(["bullish", "bearish", "neutral"]),
-  assetType: zod.enum(["stock", "forex", "crypto", "gold"]),
+  assetType: zod.enum([
+    "stock",
+    "forex",
+    "crypto",
+    "gold",
+    "etf",
+    "unit_trust",
+    "retirement",
+  ]),
   createdAt: zod.coerce.date(),
 });
 export const ListInsightsResponse = zod.array(ListInsightsResponseItem);
+
+/**
+ * @summary All researchable instruments
+ */
+export const ListResearchCatalogResponseItem = zod.object({
+  symbol: zod.string(),
+  name: zod.string(),
+  assetType: zod.enum([
+    "stock",
+    "forex",
+    "crypto",
+    "gold",
+    "etf",
+    "unit_trust",
+    "retirement",
+  ]),
+});
+export const ListResearchCatalogResponse = zod.array(
+  ListResearchCatalogResponseItem,
+);
+
+/**
+ * @summary Detailed research for one instrument
+ */
+export const getResearchQueryRangeDefault = `90d`;
+
+export const GetResearchQueryParams = zod.object({
+  symbol: zod.coerce.string(),
+  range: zod.enum(["30d", "90d", "1y"]).default(getResearchQueryRangeDefault),
+});
+
+export const GetResearchResponse = zod.object({
+  symbol: zod.string(),
+  name: zod.string(),
+  assetType: zod.enum([
+    "stock",
+    "forex",
+    "crypto",
+    "gold",
+    "etf",
+    "unit_trust",
+    "retirement",
+  ]),
+  price: zod.number(),
+  change24h: zod.number(),
+  changePct24h: zod.number(),
+  high: zod.number().describe("Period high"),
+  low: zod.number().describe("Period low"),
+  rangeReturnPct: zod
+    .number()
+    .describe("Total return over the selected range, in percent"),
+  volatilityPct: zod
+    .number()
+    .describe("Annualised standard deviation of daily returns"),
+  history: zod.array(
+    zod.object({
+      date: zod.coerce.date(),
+      price: zod.number(),
+    }),
+  ),
+  peers: zod.array(
+    zod.object({
+      symbol: zod.string(),
+      name: zod.string(),
+      price: zod.number(),
+      changePct24h: zod.number(),
+    }),
+  ),
+  stats: zod.array(
+    zod.object({
+      label: zod.string(),
+      value: zod.string(),
+    }),
+  ),
+  notes: zod.array(zod.string()),
+  sentiment: zod.enum(["bullish", "bearish", "neutral"]),
+});

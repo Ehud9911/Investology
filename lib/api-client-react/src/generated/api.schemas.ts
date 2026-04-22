@@ -16,6 +16,9 @@ export const AssetType = {
   forex: "forex",
   crypto: "crypto",
   gold: "gold",
+  etf: "etf",
+  unit_trust: "unit_trust",
+  retirement: "retirement",
 } as const;
 
 export interface Holding {
@@ -100,6 +103,60 @@ export interface CreateGoalInput {
   targetDate: string;
 }
 
+export interface ResearchCatalogItem {
+  symbol: string;
+  name: string;
+  assetType: AssetType;
+}
+
+export interface ResearchPeer {
+  symbol: string;
+  name: string;
+  price: number;
+  changePct24h: number;
+}
+
+export interface ResearchHistoryPoint {
+  date: string;
+  price: number;
+}
+
+export interface ResearchStat {
+  label: string;
+  value: string;
+}
+
+export type ResearchReportSentiment =
+  (typeof ResearchReportSentiment)[keyof typeof ResearchReportSentiment];
+
+export const ResearchReportSentiment = {
+  bullish: "bullish",
+  bearish: "bearish",
+  neutral: "neutral",
+} as const;
+
+export interface ResearchReport {
+  symbol: string;
+  name: string;
+  assetType: AssetType;
+  price: number;
+  change24h: number;
+  changePct24h: number;
+  /** Period high */
+  high: number;
+  /** Period low */
+  low: number;
+  /** Total return over the selected range, in percent */
+  rangeReturnPct: number;
+  /** Annualised standard deviation of daily returns */
+  volatilityPct: number;
+  history: ResearchHistoryPoint[];
+  peers: ResearchPeer[];
+  stats: ResearchStat[];
+  notes: string[];
+  sentiment: ResearchReportSentiment;
+}
+
 export type InsightSentiment =
   (typeof InsightSentiment)[keyof typeof InsightSentiment];
 
@@ -131,6 +188,20 @@ export type GetPerformanceRange =
 
 export const GetPerformanceRange = {
   "7d": "7d",
+  "30d": "30d",
+  "90d": "90d",
+  "1y": "1y",
+} as const;
+
+export type GetResearchParams = {
+  symbol: string;
+  range?: GetResearchRange;
+};
+
+export type GetResearchRange =
+  (typeof GetResearchRange)[keyof typeof GetResearchRange];
+
+export const GetResearchRange = {
   "30d": "30d",
   "90d": "90d",
   "1y": "1y",

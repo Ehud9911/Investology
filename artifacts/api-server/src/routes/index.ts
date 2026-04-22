@@ -5,6 +5,7 @@ import pricesRouter from "./prices";
 import portfolioRouter from "./portfolio";
 import goalsRouter from "./goals";
 import insightsRouter from "./insights";
+import researchRouter from "./research";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use(pricesRouter);
 router.use(portfolioRouter);
 router.use(goalsRouter);
 router.use(insightsRouter);
+router.use(researchRouter);
 
 export default router;

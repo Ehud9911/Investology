@@ -13,6 +13,7 @@ tags:
   - name: goals
   - name: insights
   - name: portfolio
+  - name: research
 paths:
   /healthz:
     get:
@@ -244,6 +245,45 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Insight"
+  /research/catalog:
+    get:
+      operationId: listResearchCatalog
+      tags: [research]
+      summary: All researchable instruments
+      responses:
+        "200":
+          description: Catalog
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ResearchCatalogItem"
+  /research/instrument:
+    get:
+      operationId: getResearch
+      tags: [research]
+      summary: Detailed research for one instrument
+      parameters:
+        - name: symbol
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: range
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [30d, 90d, 1y]
+            default: 90d
+      responses:
+        "200":
+          description: Research
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResearchReport"
 components:
   schemas:
     HealthStatus:
@@ -254,7 +294,7 @@ components:
       required: [status]
     AssetType:
       type: string
-      enum: [stock, forex, crypto, gold]
+      enum: [stock, forex, crypto, gold, etf, unit_trust, retirement]
     Holding:
       type: object
       required:
@@ -425,6 +465,107 @@ components:
         targetDate:
           type: string
           format: date
+    ResearchCatalogItem:
+      type: object
+      required: [symbol, name, assetType]
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        assetType:
+          $ref: "#/components/schemas/AssetType"
+    ResearchPeer:
+      type: object
+      required: [symbol, name, price, changePct24h]
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        price:
+          type: number
+        changePct24h:
+          type: number
+    ResearchHistoryPoint:
+      type: object
+      required: [date, price]
+      properties:
+        date:
+          type: string
+          format: date
+        price:
+          type: number
+    ResearchStat:
+      type: object
+      required: [label, value]
+      properties:
+        label:
+          type: string
+        value:
+          type: string
+    ResearchReport:
+      type: object
+      required:
+        - symbol
+        - name
+        - assetType
+        - price
+        - change24h
+        - changePct24h
+        - high
+        - low
+        - rangeReturnPct
+        - volatilityPct
+        - history
+        - peers
+        - stats
+        - notes
+        - sentiment
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        assetType:
+          $ref: "#/components/schemas/AssetType"
+        price:
+          type: number
+        change24h:
+          type: number
+        changePct24h:
+          type: number
+        high:
+          type: number
+          description: Period high
+        low:
+          type: number
+          description: Period low
+        rangeReturnPct:
+          type: number
+          description: Total return over the selected range, in percent
+        volatilityPct:
+          type: number
+          description: Annualised standard deviation of daily returns
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResearchHistoryPoint"
+        peers:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResearchPeer"
+        stats:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResearchStat"
+        notes:
+          type: array
+          items:
+            type: string
+        sentiment:
+          type: string
+          enum: [bullish, bearish, neutral]
     Insight:
       type: object
       required: [id, title, body, sentiment, assetType, createdAt]

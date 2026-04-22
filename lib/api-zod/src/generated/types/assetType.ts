@@ -13,4 +13,7 @@ export const AssetType = {
   forex: "forex",
   crypto: "crypto",
   gold: "gold",
+  etf: "etf",
+  unit_trust: "unit_trust",
+  retirement: "retirement",
 } as const;

@@ -22,6 +22,7 @@ import type {
   CreateGoalInput,
   CreateHoldingInput,
   GetPerformanceParams,
+  GetResearchParams,
   Goal,
   HealthStatus,
   Holding,
@@ -29,6 +30,8 @@ import type {
   ListHoldingsParams,
   PerformancePoint,
   PortfolioSummary,
+  ResearchCatalogItem,
+  ResearchReport,
   TopMovers,
   UpdateHoldingInput,
 } from "./api.schemas";
@@ -1213,6 +1216,175 @@ export function useListInsights<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getListInsightsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary All researchable instruments
+ */
+export const getListResearchCatalogUrl = () => {
+  return `/api/research/catalog`;
+};
+
+export const listResearchCatalog = async (
+  options?: RequestInit,
+): Promise<ResearchCatalogItem[]> => {
+  return customFetch<ResearchCatalogItem[]>(getListResearchCatalogUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListResearchCatalogQueryKey = () => {
+  return [`/api/research/catalog`] as const;
+};
+
+export const getListResearchCatalogQueryOptions = <
+  TData = Awaited<ReturnType<typeof listResearchCatalog>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listResearchCatalog>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListResearchCatalogQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listResearchCatalog>>
+  > = ({ signal }) => listResearchCatalog({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listResearchCatalog>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListResearchCatalogQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listResearchCatalog>>
+>;
+export type ListResearchCatalogQueryError = ErrorType<unknown>;
+
+/**
+ * @summary All researchable instruments
+ */
+
+export function useListResearchCatalog<
+  TData = Awaited<ReturnType<typeof listResearchCatalog>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listResearchCatalog>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListResearchCatalogQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Detailed research for one instrument
+ */
+export const getGetResearchUrl = (params: GetResearchParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/research/instrument?${stringifiedParams}`
+    : `/api/research/instrument`;
+};
+
+export const getResearch = async (
+  params: GetResearchParams,
+  options?: RequestInit,
+): Promise<ResearchReport> => {
+  return customFetch<ResearchReport>(getGetResearchUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetResearchQueryKey = (params?: GetResearchParams) => {
+  return [`/api/research/instrument`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetResearchQueryOptions = <
+  TData = Awaited<ReturnType<typeof getResearch>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetResearchParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getResearch>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetResearchQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getResearch>>> = ({
+    signal,
+  }) => getResearch(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getResearch>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetResearchQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getResearch>>
+>;
+export type GetResearchQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Detailed research for one instrument
+ */
+
+export function useGetResearch<
+  TData = Awaited<ReturnType<typeof getResearch>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetResearchParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getResearch>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetResearchQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
