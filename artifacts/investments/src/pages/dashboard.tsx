@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useGetPortfolioSummary, useGetAllocation, useGetPerformance, useGetTopMovers, useListGoals, useListInsights, GetPerformanceRange } from "@workspace/api-client-react";
-import { formatCurrency, formatPercent } from "@/lib/format";
+import { formatCurrency, formatPercent, formatCompactZar } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AreaChart, Area, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { ArrowUpRight, ArrowDownRight, TrendingUp, TrendingDown, Target, Lightbulb, Activity, BarChart3 } from "lucide-react";
@@ -81,7 +81,7 @@ export default function Dashboard() {
                     </linearGradient>
                   </defs>
                   <XAxis dataKey="date" hide />
-                  <YAxis domain={['auto', 'auto']} orientation="right" tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))', fontFamily: 'monospace' }} tickFormatter={(val) => `$${val.toLocaleString()}`} axisLine={false} tickLine={false} width={80} />
+                  <YAxis domain={['auto', 'auto']} orientation="right" tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))', fontFamily: 'monospace' }} tickFormatter={(val) => `R${Number(val).toLocaleString('en-ZA')}`} axisLine={false} tickLine={false} width={80} />
                   <Tooltip 
                     formatter={(value: number) => [formatCurrency(value), "Value"]}
                     labelFormatter={(label) => new Date(label).toLocaleDateString()}
@@ -138,7 +138,7 @@ export default function Dashboard() {
                   {/* Center Total */}
                   <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                     <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Total</span>
-                    <span className="text-sm font-mono font-medium tab-nums">{summary?.totalValue ? `$${(summary.totalValue / 1000).toFixed(1)}k` : '-'}</span>
+                    <span className="text-sm font-mono font-medium tab-nums">{summary?.totalValue ? formatCompactZar(summary.totalValue) : '-'}</span>
                   </div>
                 </div>
                 <div className="w-full mt-2 space-y-1">

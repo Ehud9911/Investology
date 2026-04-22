@@ -110,7 +110,7 @@ export default function Goals() {
                   name="targetAmount"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-xs uppercase text-muted-foreground font-mono">Capital Reqd ($)</FormLabel>
+                      <FormLabel className="text-xs uppercase text-muted-foreground font-mono">Capital Reqd (R)</FormLabel>
                       <FormControl>
                         <Input type="number" step="1000" className="font-mono" {...field} />
                       </FormControl>

@@ -1,4 +1,4 @@
-type AssetType = "stock" | "forex" | "crypto" | "gold";
+type AssetType = "stock" | "forex" | "crypto" | "gold" | "etf" | "unit_trust" | "retirement";
 
 interface PriceInfo {
   symbol: string;
@@ -7,23 +7,56 @@ interface PriceInfo {
   basePrice: number;
 }
 
+// All prices in ZAR (South African Rand) where applicable.
+// JSE shares quoted in Rand for simplicity (real JSE quotes are in cents).
 const CATALOG: PriceInfo[] = [
-  { symbol: "AAPL", name: "Apple Inc.", assetType: "stock", basePrice: 232.4 },
-  { symbol: "MSFT", name: "Microsoft Corp.", assetType: "stock", basePrice: 438.1 },
-  { symbol: "NVDA", name: "NVIDIA Corp.", assetType: "stock", basePrice: 138.6 },
-  { symbol: "TSLA", name: "Tesla Inc.", assetType: "stock", basePrice: 248.9 },
-  { symbol: "GOOGL", name: "Alphabet Inc.", assetType: "stock", basePrice: 178.3 },
-  { symbol: "AMZN", name: "Amazon.com Inc.", assetType: "stock", basePrice: 196.5 },
-  { symbol: "BTC", name: "Bitcoin", assetType: "crypto", basePrice: 67890.0 },
-  { symbol: "ETH", name: "Ethereum", assetType: "crypto", basePrice: 3540.0 },
-  { symbol: "SOL", name: "Solana", assetType: "crypto", basePrice: 168.4 },
-  { symbol: "ADA", name: "Cardano", assetType: "crypto", basePrice: 0.42 },
-  { symbol: "EURUSD", name: "Euro / US Dollar", assetType: "forex", basePrice: 1.084 },
-  { symbol: "GBPUSD", name: "British Pound / US Dollar", assetType: "forex", basePrice: 1.272 },
-  { symbol: "USDJPY", name: "US Dollar / Japanese Yen", assetType: "forex", basePrice: 152.4 },
-  { symbol: "AUDUSD", name: "Australian Dollar / US Dollar", assetType: "forex", basePrice: 0.661 },
-  { symbol: "XAU", name: "Gold (per oz)", assetType: "gold", basePrice: 2654.5 },
-  { symbol: "XAG", name: "Silver (per oz)", assetType: "gold", basePrice: 31.2 },
+  // JSE Top 40 stocks
+  { symbol: "NPN", name: "Naspers Ltd", assetType: "stock", basePrice: 4185.50 },
+  { symbol: "PRX", name: "Prosus NV", assetType: "stock", basePrice: 928.40 },
+  { symbol: "BHP", name: "BHP Group Ltd", assetType: "stock", basePrice: 512.10 },
+  { symbol: "AGL", name: "Anglo American Plc", assetType: "stock", basePrice: 548.70 },
+  { symbol: "SBK", name: "Standard Bank Group", assetType: "stock", basePrice: 224.30 },
+  { symbol: "FSR", name: "FirstRand Ltd", assetType: "stock", basePrice: 81.45 },
+  { symbol: "SOL", name: "Sasol Ltd", assetType: "stock", basePrice: 138.20 },
+  { symbol: "MTN", name: "MTN Group Ltd", assetType: "stock", basePrice: 109.80 },
+  { symbol: "VOD", name: "Vodacom Group", assetType: "stock", basePrice: 122.50 },
+  { symbol: "SHP", name: "Shoprite Holdings", assetType: "stock", basePrice: 281.60 },
+  { symbol: "CPI", name: "Capitec Bank Holdings", assetType: "stock", basePrice: 3245.00 },
+  { symbol: "DSY", name: "Discovery Ltd", assetType: "stock", basePrice: 161.80 },
+
+  // JSE-listed ETFs
+  { symbol: "STX40", name: "Satrix Top 40 ETF", assetType: "etf", basePrice: 78.25 },
+  { symbol: "STXIND", name: "Satrix Industrial ETF", assetType: "etf", basePrice: 64.10 },
+  { symbol: "SYG500", name: "Sygnia S&P 500 ETF", assetType: "etf", basePrice: 92.40 },
+  { symbol: "ASHGEQ", name: "Ashburton Global 1200 ETF", assetType: "etf", basePrice: 88.70 },
+  { symbol: "STXEMG", name: "Satrix MSCI Emerging Mkts", assetType: "etf", basePrice: 56.30 },
+
+  // SA unit trusts (NAV per unit in ZAR)
+  { symbol: "AGBAL", name: "Allan Gray Balanced Fund", assetType: "unit_trust", basePrice: 142.80 },
+  { symbol: "CORHF", name: "Coronation Houseview Equity", assetType: "unit_trust", basePrice: 98.45 },
+  { symbol: "NEDPR", name: "Nedgroup Core Diversified", assetType: "unit_trust", basePrice: 25.60 },
+  { symbol: "PSGFL", name: "PSG Flexible Fund", assetType: "unit_trust", basePrice: 7.82 },
+
+  // Retirement funds (RAs / Preservation)
+  { symbol: "10XRA", name: "10X Retirement Annuity", assetType: "retirement", basePrice: 1.0850 },
+  { symbol: "SYGSKL", name: "Sygnia Skeleton 70 RA", assetType: "retirement", basePrice: 2.4120 },
+  { symbol: "OMRA", name: "Old Mutual Wealth RA", assetType: "retirement", basePrice: 3.1840 },
+
+  // Forex pairs relevant to SA
+  { symbol: "USDZAR", name: "US Dollar / SA Rand", assetType: "forex", basePrice: 18.42 },
+  { symbol: "EURZAR", name: "Euro / SA Rand", assetType: "forex", basePrice: 19.95 },
+  { symbol: "GBPZAR", name: "British Pound / SA Rand", assetType: "forex", basePrice: 23.41 },
+  { symbol: "AUDZAR", name: "Australian Dollar / SA Rand", assetType: "forex", basePrice: 12.18 },
+
+  // Gold (priced in ZAR)
+  { symbol: "XAUZAR", name: "Gold / oz (ZAR)", assetType: "gold", basePrice: 48920.00 },
+  { symbol: "KRUG", name: "Krugerrand (1 oz)", assetType: "gold", basePrice: 44150.00 },
+  { symbol: "XAGZAR", name: "Silver / oz (ZAR)", assetType: "gold", basePrice: 575.00 },
+
+  // Crypto in ZAR
+  { symbol: "BTCZAR", name: "Bitcoin / ZAR", assetType: "crypto", basePrice: 1250000.00 },
+  { symbol: "ETHZAR", name: "Ethereum / ZAR", assetType: "crypto", basePrice: 65200.00 },
+  { symbol: "SOLZAR", name: "Solana / ZAR", assetType: "crypto", basePrice: 3105.00 },
 ];
 
 function hashSeed(s: string): number {
@@ -74,8 +107,8 @@ export function getOrSynthesizePrice(symbol: string, assetType: AssetType, name:
 function computeTick(info: PriceInfo): PriceTick {
   const day = dayBucket();
   const r = rng(hashSeed(info.symbol) ^ day);
-  const driftPct = (r() - 0.5) * 0.06; // -3% to +3% from base
-  const dayChangePct = (r() - 0.5) * 0.08; // -4% to +4% intraday
+  const driftPct = (r() - 0.5) * 0.06;
+  const dayChangePct = (r() - 0.5) * 0.08;
   const price = +(info.basePrice * (1 + driftPct)).toFixed(precisionFor(info.basePrice));
   const change24h = +(price * dayChangePct).toFixed(precisionFor(info.basePrice));
   return {
@@ -104,7 +137,6 @@ export function priceHistory(symbol: string, basePrice: number, days: number): {
   const today = dayBucket();
   let p = basePrice;
   const seedR = rng(hashSeed(symbol) ^ 0xa11ce);
-  // generate from oldest to newest with mean reversion
   for (let i = days - 1; i >= 0; i--) {
     const dayIdx = today - i;
     const r = rng(hashSeed(symbol) ^ dayIdx);
