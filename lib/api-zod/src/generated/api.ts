@@ -380,3 +380,240 @@ export const GetResearchResponse = zod.object({
   notes: zod.array(zod.string()),
   sentiment: zod.enum(["bullish", "bearish", "neutral"]),
 });
+
+/**
+ * @summary Get current MT4/MT5 bridge connection status
+ */
+export const GetBotConnectionResponse = zod.object({
+  platform: zod.enum(["mt4", "mt5"]),
+  bridge: zod.enum(["metaapi", "zmq", "none"]),
+  accountLogin: zod.string().nullish(),
+  serverName: zod.string().nullish(),
+  region: zod.string().nullish(),
+  connected: zod.boolean(),
+  balance: zod.number(),
+  equity: zod.number(),
+  marginUsed: zod.number(),
+  currency: zod.string(),
+  updatedAt: zod.coerce.date().optional(),
+});
+
+/**
+ * @summary Update MT4/MT5 bridge connection
+ */
+export const UpdateBotConnectionBody = zod.object({
+  platform: zod.enum(["mt4", "mt5"]),
+  bridge: zod.enum(["metaapi", "zmq", "none"]),
+  accountLogin: zod.string().nullish(),
+  serverName: zod.string().nullish(),
+  region: zod.string().nullish(),
+  connected: zod.boolean().optional(),
+});
+
+export const UpdateBotConnectionResponse = zod.object({
+  platform: zod.enum(["mt4", "mt5"]),
+  bridge: zod.enum(["metaapi", "zmq", "none"]),
+  accountLogin: zod.string().nullish(),
+  serverName: zod.string().nullish(),
+  region: zod.string().nullish(),
+  connected: zod.boolean(),
+  balance: zod.number(),
+  equity: zod.number(),
+  marginUsed: zod.number(),
+  currency: zod.string(),
+  updatedAt: zod.coerce.date().optional(),
+});
+
+/**
+ * @summary List open positions on the connected MT account
+ */
+export const ListBotPositionsResponseItem = zod.object({
+  ticket: zod.string(),
+  symbol: zod.string(),
+  side: zod.enum(["buy", "sell"]),
+  volume: zod.number(),
+  openPrice: zod.number(),
+  currentPrice: zod.number(),
+  profit: zod.number(),
+  stopLoss: zod.number().nullish(),
+  takeProfit: zod.number().nullish(),
+  openedAt: zod.coerce.date(),
+});
+export const ListBotPositionsResponse = zod.array(ListBotPositionsResponseItem);
+
+/**
+ * @summary Get the active bot strategy configuration
+ */
+export const GetBotStrategyResponse = zod.object({
+  id: zod.string(),
+  name: zod.string(),
+  pairs: zod.array(zod.string()),
+  riskPerTradePct: zod.number(),
+  maxOpenTrades: zod.number(),
+  fastMa: zod.number(),
+  slowMa: zod.number(),
+  rsiPeriod: zod.number(),
+  rsiOverbought: zod.number(),
+  rsiOversold: zod.number(),
+  useFundamentals: zod.boolean(),
+  updatedAt: zod.coerce.date().optional(),
+});
+
+/**
+ * @summary Update bot strategy configuration
+ */
+export const UpdateBotStrategyBody = zod.object({
+  name: zod.string().optional(),
+  pairs: zod.array(zod.string()).optional(),
+  riskPerTradePct: zod.number().optional(),
+  maxOpenTrades: zod.number().optional(),
+  fastMa: zod.number().optional(),
+  slowMa: zod.number().optional(),
+  rsiPeriod: zod.number().optional(),
+  rsiOverbought: zod.number().optional(),
+  rsiOversold: zod.number().optional(),
+  useFundamentals: zod.boolean().optional(),
+});
+
+export const UpdateBotStrategyResponse = zod.object({
+  id: zod.string(),
+  name: zod.string(),
+  pairs: zod.array(zod.string()),
+  riskPerTradePct: zod.number(),
+  maxOpenTrades: zod.number(),
+  fastMa: zod.number(),
+  slowMa: zod.number(),
+  rsiPeriod: zod.number(),
+  rsiOverbought: zod.number(),
+  rsiOversold: zod.number(),
+  useFundamentals: zod.boolean(),
+  updatedAt: zod.coerce.date().optional(),
+});
+
+/**
+ * @summary Upcoming economic calendar events relevant to FX
+ */
+export const ListEconomicEventsResponseItem = zod.object({
+  id: zod.string(),
+  time: zod.coerce.date(),
+  country: zod.string(),
+  currency: zod.string(),
+  title: zod.string(),
+  impact: zod.enum(["low", "medium", "high"]),
+  forecast: zod.string().nullish(),
+  previous: zod.string().nullish(),
+  affects: zod.array(zod.string()).optional(),
+});
+export const ListEconomicEventsResponse = zod.array(
+  ListEconomicEventsResponseItem,
+);
+
+/**
+ * @summary Recent generated signals
+ */
+export const ListBotSignalsResponseItem = zod.object({
+  id: zod.string(),
+  symbol: zod.string(),
+  action: zod.enum(["buy", "sell", "hold"]),
+  confidence: zod.number(),
+  entry: zod.number(),
+  stopLoss: zod.number(),
+  takeProfit: zod.number(),
+  timeframe: zod.string(),
+  reasoning: zod.string(),
+  techScore: zod.number(),
+  macroScore: zod.number(),
+  events: zod.array(
+    zod.object({
+      id: zod.string(),
+      title: zod.string(),
+      impact: zod.string(),
+    }),
+  ),
+  status: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+export const ListBotSignalsResponse = zod.array(ListBotSignalsResponseItem);
+
+/**
+ * @summary Use AI to generate a fresh trading signal for a symbol
+ */
+export const generateBotSignalBodyTimeframeDefault = `swing`;
+
+export const GenerateBotSignalBody = zod.object({
+  symbol: zod.string(),
+  timeframe: zod
+    .enum(["intraday", "swing", "position"])
+    .default(generateBotSignalBodyTimeframeDefault),
+});
+
+export const GenerateBotSignalResponse = zod.object({
+  id: zod.string(),
+  symbol: zod.string(),
+  action: zod.enum(["buy", "sell", "hold"]),
+  confidence: zod.number(),
+  entry: zod.number(),
+  stopLoss: zod.number(),
+  takeProfit: zod.number(),
+  timeframe: zod.string(),
+  reasoning: zod.string(),
+  techScore: zod.number(),
+  macroScore: zod.number(),
+  events: zod.array(
+    zod.object({
+      id: zod.string(),
+      title: zod.string(),
+      impact: zod.string(),
+    }),
+  ),
+  status: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Dispatch a signal to the MT4/MT5 bridge
+ */
+export const DispatchBotSignalBody = zod.object({
+  signalId: zod.string(),
+});
+
+export const DispatchBotSignalResponse = zod.object({
+  ok: zod.boolean(),
+  ticket: zod.string(),
+  message: zod.string(),
+});
+
+/**
+ * @summary Run an event-driven backtest for a symbol
+ */
+export const runBacktestBodyDaysDefault = 180;
+
+export const RunBacktestBody = zod.object({
+  symbol: zod.string(),
+  days: zod.number().default(runBacktestBodyDaysDefault),
+});
+
+export const RunBacktestResponse = zod.object({
+  symbol: zod.string(),
+  days: zod.number(),
+  trades: zod.number(),
+  winRate: zod.number(),
+  totalReturnPct: zod.number(),
+  maxDrawdownPct: zod.number(),
+  equityCurve: zod.array(
+    zod.object({
+      date: zod.string(),
+      equity: zod.number(),
+    }),
+  ),
+  tradeLog: zod.array(
+    zod.object({
+      date: zod.string(),
+      side: zod.string(),
+      entry: zod.number(),
+      exit: zod.number(),
+      pnlPct: zod.number(),
+      eventTitle: zod.string(),
+    }),
+  ),
+});

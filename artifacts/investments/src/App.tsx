@@ -8,6 +8,7 @@ import Holdings from "@/pages/holdings";
 import Goals from "@/pages/goals";
 import Insights from "@/pages/insights";
 import Research from "@/pages/research";
+import BotPage from "@/pages/bot";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -20,6 +21,7 @@ function Router() {
         <Route path="/holdings" component={Holdings} />
         <Route path="/goals" component={Goals} />
         <Route path="/research" component={Research} />
+        <Route path="/bot" component={BotPage} />
         <Route path="/insights" component={Insights} />
         <Route component={NotFound} />
       </Switch>

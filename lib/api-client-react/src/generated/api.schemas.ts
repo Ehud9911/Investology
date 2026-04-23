@@ -175,6 +175,219 @@ export interface Insight {
   createdAt: string;
 }
 
+export type BotConnectionPlatform =
+  (typeof BotConnectionPlatform)[keyof typeof BotConnectionPlatform];
+
+export const BotConnectionPlatform = {
+  mt4: "mt4",
+  mt5: "mt5",
+} as const;
+
+export type BotConnectionBridge =
+  (typeof BotConnectionBridge)[keyof typeof BotConnectionBridge];
+
+export const BotConnectionBridge = {
+  metaapi: "metaapi",
+  zmq: "zmq",
+  none: "none",
+} as const;
+
+export interface BotConnection {
+  platform: BotConnectionPlatform;
+  bridge: BotConnectionBridge;
+  accountLogin?: string | null;
+  serverName?: string | null;
+  region?: string | null;
+  connected: boolean;
+  balance: number;
+  equity: number;
+  marginUsed: number;
+  currency: string;
+  updatedAt?: string;
+}
+
+export type BotConnectionInputPlatform =
+  (typeof BotConnectionInputPlatform)[keyof typeof BotConnectionInputPlatform];
+
+export const BotConnectionInputPlatform = {
+  mt4: "mt4",
+  mt5: "mt5",
+} as const;
+
+export type BotConnectionInputBridge =
+  (typeof BotConnectionInputBridge)[keyof typeof BotConnectionInputBridge];
+
+export const BotConnectionInputBridge = {
+  metaapi: "metaapi",
+  zmq: "zmq",
+  none: "none",
+} as const;
+
+export interface BotConnectionInput {
+  platform: BotConnectionInputPlatform;
+  bridge: BotConnectionInputBridge;
+  accountLogin?: string | null;
+  serverName?: string | null;
+  region?: string | null;
+  connected?: boolean;
+}
+
+export type BotPositionSide =
+  (typeof BotPositionSide)[keyof typeof BotPositionSide];
+
+export const BotPositionSide = {
+  buy: "buy",
+  sell: "sell",
+} as const;
+
+export interface BotPosition {
+  ticket: string;
+  symbol: string;
+  side: BotPositionSide;
+  volume: number;
+  openPrice: number;
+  currentPrice: number;
+  profit: number;
+  stopLoss?: number | null;
+  takeProfit?: number | null;
+  openedAt: string;
+}
+
+export interface BotStrategy {
+  id: string;
+  name: string;
+  pairs: string[];
+  riskPerTradePct: number;
+  maxOpenTrades: number;
+  fastMa: number;
+  slowMa: number;
+  rsiPeriod: number;
+  rsiOverbought: number;
+  rsiOversold: number;
+  useFundamentals: boolean;
+  updatedAt?: string;
+}
+
+export interface BotStrategyInput {
+  name?: string;
+  pairs?: string[];
+  riskPerTradePct?: number;
+  maxOpenTrades?: number;
+  fastMa?: number;
+  slowMa?: number;
+  rsiPeriod?: number;
+  rsiOverbought?: number;
+  rsiOversold?: number;
+  useFundamentals?: boolean;
+}
+
+export type EconomicEventImpact =
+  (typeof EconomicEventImpact)[keyof typeof EconomicEventImpact];
+
+export const EconomicEventImpact = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+} as const;
+
+export interface EconomicEvent {
+  id: string;
+  time: string;
+  country: string;
+  currency: string;
+  title: string;
+  impact: EconomicEventImpact;
+  forecast?: string | null;
+  previous?: string | null;
+  affects?: string[];
+}
+
+export interface BotSignalEvent {
+  id: string;
+  title: string;
+  impact: string;
+}
+
+export type BotSignalAction =
+  (typeof BotSignalAction)[keyof typeof BotSignalAction];
+
+export const BotSignalAction = {
+  buy: "buy",
+  sell: "sell",
+  hold: "hold",
+} as const;
+
+export interface BotSignal {
+  id: string;
+  symbol: string;
+  action: BotSignalAction;
+  confidence: number;
+  entry: number;
+  stopLoss: number;
+  takeProfit: number;
+  timeframe: string;
+  reasoning: string;
+  techScore: number;
+  macroScore: number;
+  events: BotSignalEvent[];
+  status: string;
+  createdAt: string;
+}
+
+export type GenerateSignalInputTimeframe =
+  (typeof GenerateSignalInputTimeframe)[keyof typeof GenerateSignalInputTimeframe];
+
+export const GenerateSignalInputTimeframe = {
+  intraday: "intraday",
+  swing: "swing",
+  position: "position",
+} as const;
+
+export interface GenerateSignalInput {
+  symbol: string;
+  timeframe?: GenerateSignalInputTimeframe;
+}
+
+export interface DispatchSignalInput {
+  signalId: string;
+}
+
+export interface DispatchResult {
+  ok: boolean;
+  ticket: string;
+  message: string;
+}
+
+export interface BacktestEquityPoint {
+  date: string;
+  equity: number;
+}
+
+export interface BacktestTrade {
+  date: string;
+  side: string;
+  entry: number;
+  exit: number;
+  pnlPct: number;
+  eventTitle: string;
+}
+
+export interface BacktestInput {
+  symbol: string;
+  days?: number;
+}
+
+export interface BacktestResult {
+  symbol: string;
+  days: number;
+  trades: number;
+  winRate: number;
+  totalReturnPct: number;
+  maxDrawdownPct: number;
+  equityCurve: BacktestEquityPoint[];
+  tradeLog: BacktestTrade[];
+}
+
 export type ListHoldingsParams = {
   assetType?: AssetType;
 };

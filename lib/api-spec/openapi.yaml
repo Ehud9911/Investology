@@ -14,6 +14,7 @@ tags:
   - name: insights
   - name: portfolio
   - name: research
+  - name: bot
 paths:
   /healthz:
     get:
@@ -284,6 +285,159 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ResearchReport"
+  /bot/connection:
+    get:
+      operationId: getBotConnection
+      tags: [bot]
+      summary: Get current MT4/MT5 bridge connection status
+      responses:
+        "200":
+          description: Connection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotConnection"
+    put:
+      operationId: updateBotConnection
+      tags: [bot]
+      summary: Update MT4/MT5 bridge connection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BotConnectionInput"
+      responses:
+        "200":
+          description: Connection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotConnection"
+  /bot/positions:
+    get:
+      operationId: listBotPositions
+      tags: [bot]
+      summary: List open positions on the connected MT account
+      responses:
+        "200":
+          description: Positions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BotPosition"
+  /bot/strategy:
+    get:
+      operationId: getBotStrategy
+      tags: [bot]
+      summary: Get the active bot strategy configuration
+      responses:
+        "200":
+          description: Strategy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotStrategy"
+    put:
+      operationId: updateBotStrategy
+      tags: [bot]
+      summary: Update bot strategy configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BotStrategyInput"
+      responses:
+        "200":
+          description: Strategy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotStrategy"
+  /bot/calendar:
+    get:
+      operationId: listEconomicEvents
+      tags: [bot]
+      summary: Upcoming economic calendar events relevant to FX
+      responses:
+        "200":
+          description: Events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EconomicEvent"
+  /bot/signals:
+    get:
+      operationId: listBotSignals
+      tags: [bot]
+      summary: Recent generated signals
+      responses:
+        "200":
+          description: Signals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BotSignal"
+    post:
+      operationId: generateBotSignal
+      tags: [bot]
+      summary: Use AI to generate a fresh trading signal for a symbol
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateSignalInput"
+      responses:
+        "200":
+          description: Signal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotSignal"
+  /bot/signals/dispatch:
+    post:
+      operationId: dispatchBotSignal
+      tags: [bot]
+      summary: Dispatch a signal to the MT4/MT5 bridge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DispatchSignalInput"
+      responses:
+        "200":
+          description: Dispatch result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DispatchResult"
+  /bot/backtest:
+    post:
+      operationId: runBacktest
+      tags: [bot]
+      summary: Run an event-driven backtest for a symbol
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BacktestInput"
+      responses:
+        "200":
+          description: Backtest result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BacktestResult"
 components:
   schemas:
     HealthStatus:
@@ -584,3 +738,322 @@ components:
         createdAt:
           type: string
           format: date-time
+    BotConnection:
+      type: object
+      required: [platform, bridge, connected, balance, equity, marginUsed, currency]
+      properties:
+        platform:
+          type: string
+          enum: [mt4, mt5]
+        bridge:
+          type: string
+          enum: [metaapi, zmq, none]
+        accountLogin:
+          type: string
+          nullable: true
+        serverName:
+          type: string
+          nullable: true
+        region:
+          type: string
+          nullable: true
+        connected:
+          type: boolean
+        balance:
+          type: number
+        equity:
+          type: number
+        marginUsed:
+          type: number
+        currency:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    BotConnectionInput:
+      type: object
+      required: [platform, bridge]
+      properties:
+        platform:
+          type: string
+          enum: [mt4, mt5]
+        bridge:
+          type: string
+          enum: [metaapi, zmq, none]
+        accountLogin:
+          type: string
+          nullable: true
+        serverName:
+          type: string
+          nullable: true
+        region:
+          type: string
+          nullable: true
+        connected:
+          type: boolean
+    BotPosition:
+      type: object
+      required: [ticket, symbol, side, volume, openPrice, currentPrice, profit, openedAt]
+      properties:
+        ticket:
+          type: string
+        symbol:
+          type: string
+        side:
+          type: string
+          enum: [buy, sell]
+        volume:
+          type: number
+        openPrice:
+          type: number
+        currentPrice:
+          type: number
+        profit:
+          type: number
+        stopLoss:
+          type: number
+          nullable: true
+        takeProfit:
+          type: number
+          nullable: true
+        openedAt:
+          type: string
+          format: date-time
+    BotStrategy:
+      type: object
+      required:
+        - id
+        - name
+        - pairs
+        - riskPerTradePct
+        - maxOpenTrades
+        - fastMa
+        - slowMa
+        - rsiPeriod
+        - rsiOverbought
+        - rsiOversold
+        - useFundamentals
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        pairs:
+          type: array
+          items:
+            type: string
+        riskPerTradePct:
+          type: number
+        maxOpenTrades:
+          type: integer
+        fastMa:
+          type: integer
+        slowMa:
+          type: integer
+        rsiPeriod:
+          type: integer
+        rsiOverbought:
+          type: integer
+        rsiOversold:
+          type: integer
+        useFundamentals:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+    BotStrategyInput:
+      type: object
+      properties:
+        name:
+          type: string
+        pairs:
+          type: array
+          items:
+            type: string
+        riskPerTradePct:
+          type: number
+        maxOpenTrades:
+          type: integer
+        fastMa:
+          type: integer
+        slowMa:
+          type: integer
+        rsiPeriod:
+          type: integer
+        rsiOverbought:
+          type: integer
+        rsiOversold:
+          type: integer
+        useFundamentals:
+          type: boolean
+    EconomicEvent:
+      type: object
+      required: [id, time, country, currency, title, impact]
+      properties:
+        id:
+          type: string
+        time:
+          type: string
+          format: date-time
+        country:
+          type: string
+        currency:
+          type: string
+        title:
+          type: string
+        impact:
+          type: string
+          enum: [low, medium, high]
+        forecast:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        affects:
+          type: array
+          items:
+            type: string
+    BotSignalEvent:
+      type: object
+      required: [id, title, impact]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        impact:
+          type: string
+    BotSignal:
+      type: object
+      required:
+        - id
+        - symbol
+        - action
+        - confidence
+        - entry
+        - stopLoss
+        - takeProfit
+        - timeframe
+        - reasoning
+        - techScore
+        - macroScore
+        - events
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+        symbol:
+          type: string
+        action:
+          type: string
+          enum: [buy, sell, hold]
+        confidence:
+          type: integer
+        entry:
+          type: number
+        stopLoss:
+          type: number
+        takeProfit:
+          type: number
+        timeframe:
+          type: string
+        reasoning:
+          type: string
+        techScore:
+          type: integer
+        macroScore:
+          type: integer
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/BotSignalEvent"
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    GenerateSignalInput:
+      type: object
+      required: [symbol]
+      properties:
+        symbol:
+          type: string
+        timeframe:
+          type: string
+          enum: [intraday, swing, position]
+          default: swing
+    DispatchSignalInput:
+      type: object
+      required: [signalId]
+      properties:
+        signalId:
+          type: string
+    DispatchResult:
+      type: object
+      required: [ok, ticket, message]
+      properties:
+        ok:
+          type: boolean
+        ticket:
+          type: string
+        message:
+          type: string
+    BacktestEquityPoint:
+      type: object
+      required: [date, equity]
+      properties:
+        date:
+          type: string
+        equity:
+          type: number
+    BacktestTrade:
+      type: object
+      required: [date, side, entry, exit, pnlPct, eventTitle]
+      properties:
+        date:
+          type: string
+        side:
+          type: string
+        entry:
+          type: number
+        exit:
+          type: number
+        pnlPct:
+          type: number
+        eventTitle:
+          type: string
+    BacktestInput:
+      type: object
+      required: [symbol]
+      properties:
+        symbol:
+          type: string
+        days:
+          type: integer
+          default: 180
+    BacktestResult:
+      type: object
+      required: [symbol, days, trades, winRate, totalReturnPct, maxDrawdownPct, equityCurve, tradeLog]
+      properties:
+        symbol:
+          type: string
+        days:
+          type: integer
+        trades:
+          type: integer
+        winRate:
+          type: number
+        totalReturnPct:
+          type: number
+        maxDrawdownPct:
+          type: number
+        equityCurve:
+          type: array
+          items:
+            $ref: "#/components/schemas/BacktestEquityPoint"
+        tradeLog:
+          type: array
+          items:
+            $ref: "#/components/schemas/BacktestTrade"

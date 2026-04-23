@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Wallet, Target, Lightbulb, Activity, BarChart2, LineChart } from "lucide-react";
+import { LayoutDashboard, Wallet, Target, Lightbulb, Activity, BarChart2, LineChart, Bot } from "lucide-react";
 import { useState } from "react";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -9,6 +9,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
     { href: "/holdings", label: "Holdings", icon: Wallet },
     { href: "/research", label: "Research", icon: LineChart },
+    { href: "/bot", label: "Bot", icon: Bot },
     { href: "/goals", label: "Targets", icon: Target },
     { href: "/insights", label: "Insights", icon: Lightbulb },
   ];

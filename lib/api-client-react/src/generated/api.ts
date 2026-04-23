@@ -19,8 +19,20 @@ import type {
 import type {
   AllocationSlice,
   AssetPrice,
+  BacktestInput,
+  BacktestResult,
+  BotConnection,
+  BotConnectionInput,
+  BotPosition,
+  BotSignal,
+  BotStrategy,
+  BotStrategyInput,
   CreateGoalInput,
   CreateHoldingInput,
+  DispatchResult,
+  DispatchSignalInput,
+  EconomicEvent,
+  GenerateSignalInput,
   GetPerformanceParams,
   GetResearchParams,
   Goal,
@@ -1392,3 +1404,808 @@ export function useGetResearch<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Get current MT4/MT5 bridge connection status
+ */
+export const getGetBotConnectionUrl = () => {
+  return `/api/bot/connection`;
+};
+
+export const getBotConnection = async (
+  options?: RequestInit,
+): Promise<BotConnection> => {
+  return customFetch<BotConnection>(getGetBotConnectionUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetBotConnectionQueryKey = () => {
+  return [`/api/bot/connection`] as const;
+};
+
+export const getGetBotConnectionQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBotConnection>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getBotConnection>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetBotConnectionQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getBotConnection>>
+  > = ({ signal }) => getBotConnection({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getBotConnection>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetBotConnectionQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBotConnection>>
+>;
+export type GetBotConnectionQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get current MT4/MT5 bridge connection status
+ */
+
+export function useGetBotConnection<
+  TData = Awaited<ReturnType<typeof getBotConnection>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getBotConnection>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetBotConnectionQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update MT4/MT5 bridge connection
+ */
+export const getUpdateBotConnectionUrl = () => {
+  return `/api/bot/connection`;
+};
+
+export const updateBotConnection = async (
+  botConnectionInput: BotConnectionInput,
+  options?: RequestInit,
+): Promise<BotConnection> => {
+  return customFetch<BotConnection>(getUpdateBotConnectionUrl(), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(botConnectionInput),
+  });
+};
+
+export const getUpdateBotConnectionMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateBotConnection>>,
+    TError,
+    { data: BodyType<BotConnectionInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateBotConnection>>,
+  TError,
+  { data: BodyType<BotConnectionInput> },
+  TContext
+> => {
+  const mutationKey = ["updateBotConnection"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateBotConnection>>,
+    { data: BodyType<BotConnectionInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateBotConnection(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateBotConnectionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateBotConnection>>
+>;
+export type UpdateBotConnectionMutationBody = BodyType<BotConnectionInput>;
+export type UpdateBotConnectionMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update MT4/MT5 bridge connection
+ */
+export const useUpdateBotConnection = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateBotConnection>>,
+    TError,
+    { data: BodyType<BotConnectionInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateBotConnection>>,
+  TError,
+  { data: BodyType<BotConnectionInput> },
+  TContext
+> => {
+  return useMutation(getUpdateBotConnectionMutationOptions(options));
+};
+
+/**
+ * @summary List open positions on the connected MT account
+ */
+export const getListBotPositionsUrl = () => {
+  return `/api/bot/positions`;
+};
+
+export const listBotPositions = async (
+  options?: RequestInit,
+): Promise<BotPosition[]> => {
+  return customFetch<BotPosition[]>(getListBotPositionsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListBotPositionsQueryKey = () => {
+  return [`/api/bot/positions`] as const;
+};
+
+export const getListBotPositionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listBotPositions>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listBotPositions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListBotPositionsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listBotPositions>>
+  > = ({ signal }) => listBotPositions({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listBotPositions>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListBotPositionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listBotPositions>>
+>;
+export type ListBotPositionsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List open positions on the connected MT account
+ */
+
+export function useListBotPositions<
+  TData = Awaited<ReturnType<typeof listBotPositions>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listBotPositions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListBotPositionsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get the active bot strategy configuration
+ */
+export const getGetBotStrategyUrl = () => {
+  return `/api/bot/strategy`;
+};
+
+export const getBotStrategy = async (
+  options?: RequestInit,
+): Promise<BotStrategy> => {
+  return customFetch<BotStrategy>(getGetBotStrategyUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetBotStrategyQueryKey = () => {
+  return [`/api/bot/strategy`] as const;
+};
+
+export const getGetBotStrategyQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBotStrategy>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getBotStrategy>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetBotStrategyQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getBotStrategy>>> = ({
+    signal,
+  }) => getBotStrategy({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getBotStrategy>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetBotStrategyQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBotStrategy>>
+>;
+export type GetBotStrategyQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get the active bot strategy configuration
+ */
+
+export function useGetBotStrategy<
+  TData = Awaited<ReturnType<typeof getBotStrategy>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getBotStrategy>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetBotStrategyQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update bot strategy configuration
+ */
+export const getUpdateBotStrategyUrl = () => {
+  return `/api/bot/strategy`;
+};
+
+export const updateBotStrategy = async (
+  botStrategyInput: BotStrategyInput,
+  options?: RequestInit,
+): Promise<BotStrategy> => {
+  return customFetch<BotStrategy>(getUpdateBotStrategyUrl(), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(botStrategyInput),
+  });
+};
+
+export const getUpdateBotStrategyMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateBotStrategy>>,
+    TError,
+    { data: BodyType<BotStrategyInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateBotStrategy>>,
+  TError,
+  { data: BodyType<BotStrategyInput> },
+  TContext
+> => {
+  const mutationKey = ["updateBotStrategy"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateBotStrategy>>,
+    { data: BodyType<BotStrategyInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateBotStrategy(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateBotStrategyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateBotStrategy>>
+>;
+export type UpdateBotStrategyMutationBody = BodyType<BotStrategyInput>;
+export type UpdateBotStrategyMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update bot strategy configuration
+ */
+export const useUpdateBotStrategy = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateBotStrategy>>,
+    TError,
+    { data: BodyType<BotStrategyInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateBotStrategy>>,
+  TError,
+  { data: BodyType<BotStrategyInput> },
+  TContext
+> => {
+  return useMutation(getUpdateBotStrategyMutationOptions(options));
+};
+
+/**
+ * @summary Upcoming economic calendar events relevant to FX
+ */
+export const getListEconomicEventsUrl = () => {
+  return `/api/bot/calendar`;
+};
+
+export const listEconomicEvents = async (
+  options?: RequestInit,
+): Promise<EconomicEvent[]> => {
+  return customFetch<EconomicEvent[]>(getListEconomicEventsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListEconomicEventsQueryKey = () => {
+  return [`/api/bot/calendar`] as const;
+};
+
+export const getListEconomicEventsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listEconomicEvents>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listEconomicEvents>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListEconomicEventsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listEconomicEvents>>
+  > = ({ signal }) => listEconomicEvents({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listEconomicEvents>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListEconomicEventsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listEconomicEvents>>
+>;
+export type ListEconomicEventsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Upcoming economic calendar events relevant to FX
+ */
+
+export function useListEconomicEvents<
+  TData = Awaited<ReturnType<typeof listEconomicEvents>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listEconomicEvents>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListEconomicEventsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Recent generated signals
+ */
+export const getListBotSignalsUrl = () => {
+  return `/api/bot/signals`;
+};
+
+export const listBotSignals = async (
+  options?: RequestInit,
+): Promise<BotSignal[]> => {
+  return customFetch<BotSignal[]>(getListBotSignalsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListBotSignalsQueryKey = () => {
+  return [`/api/bot/signals`] as const;
+};
+
+export const getListBotSignalsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listBotSignals>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listBotSignals>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListBotSignalsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listBotSignals>>> = ({
+    signal,
+  }) => listBotSignals({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listBotSignals>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListBotSignalsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listBotSignals>>
+>;
+export type ListBotSignalsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Recent generated signals
+ */
+
+export function useListBotSignals<
+  TData = Awaited<ReturnType<typeof listBotSignals>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listBotSignals>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListBotSignalsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Use AI to generate a fresh trading signal for a symbol
+ */
+export const getGenerateBotSignalUrl = () => {
+  return `/api/bot/signals`;
+};
+
+export const generateBotSignal = async (
+  generateSignalInput: GenerateSignalInput,
+  options?: RequestInit,
+): Promise<BotSignal> => {
+  return customFetch<BotSignal>(getGenerateBotSignalUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(generateSignalInput),
+  });
+};
+
+export const getGenerateBotSignalMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateBotSignal>>,
+    TError,
+    { data: BodyType<GenerateSignalInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateBotSignal>>,
+  TError,
+  { data: BodyType<GenerateSignalInput> },
+  TContext
+> => {
+  const mutationKey = ["generateBotSignal"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateBotSignal>>,
+    { data: BodyType<GenerateSignalInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return generateBotSignal(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateBotSignalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateBotSignal>>
+>;
+export type GenerateBotSignalMutationBody = BodyType<GenerateSignalInput>;
+export type GenerateBotSignalMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Use AI to generate a fresh trading signal for a symbol
+ */
+export const useGenerateBotSignal = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateBotSignal>>,
+    TError,
+    { data: BodyType<GenerateSignalInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateBotSignal>>,
+  TError,
+  { data: BodyType<GenerateSignalInput> },
+  TContext
+> => {
+  return useMutation(getGenerateBotSignalMutationOptions(options));
+};
+
+/**
+ * @summary Dispatch a signal to the MT4/MT5 bridge
+ */
+export const getDispatchBotSignalUrl = () => {
+  return `/api/bot/signals/dispatch`;
+};
+
+export const dispatchBotSignal = async (
+  dispatchSignalInput: DispatchSignalInput,
+  options?: RequestInit,
+): Promise<DispatchResult> => {
+  return customFetch<DispatchResult>(getDispatchBotSignalUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(dispatchSignalInput),
+  });
+};
+
+export const getDispatchBotSignalMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof dispatchBotSignal>>,
+    TError,
+    { data: BodyType<DispatchSignalInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof dispatchBotSignal>>,
+  TError,
+  { data: BodyType<DispatchSignalInput> },
+  TContext
+> => {
+  const mutationKey = ["dispatchBotSignal"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof dispatchBotSignal>>,
+    { data: BodyType<DispatchSignalInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return dispatchBotSignal(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DispatchBotSignalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof dispatchBotSignal>>
+>;
+export type DispatchBotSignalMutationBody = BodyType<DispatchSignalInput>;
+export type DispatchBotSignalMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Dispatch a signal to the MT4/MT5 bridge
+ */
+export const useDispatchBotSignal = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof dispatchBotSignal>>,
+    TError,
+    { data: BodyType<DispatchSignalInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof dispatchBotSignal>>,
+  TError,
+  { data: BodyType<DispatchSignalInput> },
+  TContext
+> => {
+  return useMutation(getDispatchBotSignalMutationOptions(options));
+};
+
+/**
+ * @summary Run an event-driven backtest for a symbol
+ */
+export const getRunBacktestUrl = () => {
+  return `/api/bot/backtest`;
+};
+
+export const runBacktest = async (
+  backtestInput: BacktestInput,
+  options?: RequestInit,
+): Promise<BacktestResult> => {
+  return customFetch<BacktestResult>(getRunBacktestUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(backtestInput),
+  });
+};
+
+export const getRunBacktestMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof runBacktest>>,
+    TError,
+    { data: BodyType<BacktestInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof runBacktest>>,
+  TError,
+  { data: BodyType<BacktestInput> },
+  TContext
+> => {
+  const mutationKey = ["runBacktest"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof runBacktest>>,
+    { data: BodyType<BacktestInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return runBacktest(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RunBacktestMutationResult = NonNullable<
+  Awaited<ReturnType<typeof runBacktest>>
+>;
+export type RunBacktestMutationBody = BodyType<BacktestInput>;
+export type RunBacktestMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Run an event-driven backtest for a symbol
+ */
+export const useRunBacktest = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof runBacktest>>,
+    TError,
+    { data: BodyType<BacktestInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof runBacktest>>,
+  TError,
+  { data: BodyType<BacktestInput> },
+  TContext
+> => {
+  return useMutation(getRunBacktestMutationOptions(options));
+};
