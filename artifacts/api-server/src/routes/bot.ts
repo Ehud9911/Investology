@@ -3,6 +3,7 @@ import { db, botSignalsTable, botStrategyTable, botConnectionTable } from "@work
 import { desc, eq } from "drizzle-orm";
 import { anthropic } from "@workspace/integrations-anthropic-ai";
 import { getPrice, priceHistory, getCatalog } from "../lib/prices";
+import { getLiveQuotes, getLivePrice } from "../lib/live-prices";
 import { listEvents, eventsAffecting, type EconomicEvent } from "../lib/calendar";
 import { sma, rsi, stdDev, dailyReturns } from "../lib/indicators";
 
@@ -255,6 +256,10 @@ router.post("/bot/signals", async (req, res) => {
     res.status(404).json({ error: "unknown symbol" });
     return;
   }
+  // Prefer live price; fall back to synthetic if API unavailable
+  const livePrice = await getLivePrice(symbol);
+  const currentPrice = livePrice ?? tick.price;
+
   const [strat] = await db.select().from(botStrategyTable).where(eq(botStrategyTable.id, "default"));
   const cfg = {
     fastMa: strat.fastMa,
@@ -265,7 +270,8 @@ router.post("/bot/signals", async (req, res) => {
   };
 
   const days = timeframe === "intraday" ? 60 : timeframe === "position" ? 365 : 120;
-  const history = priceHistory(symbol, tick.price, days);
+  // Build synthetic history anchored on current live price for realistic indicators
+  const history = priceHistory(symbol, currentPrice, days);
   const prices = history.map((h) => h.price);
   const tech = classifyTech(prices, cfg);
   const events = eventsAffecting(symbol);
@@ -273,7 +279,7 @@ router.post("/bot/signals", async (req, res) => {
   let macroScore = 0;
   let macroReason = "Fundamentals disabled in current strategy.";
   if (strat.useFundamentals) {
-    const ai = await classifyMacroAI(events, symbol, { fast: tech.fast, slow: tech.slow, rsi: tech.rsi }, tick.price);
+    const ai = await classifyMacroAI(events, symbol, { fast: tech.fast, slow: tech.slow, rsi: tech.rsi }, currentPrice);
     macroScore = ai.score;
     macroReason = ai.reasoning;
   }
@@ -287,7 +293,7 @@ router.post("/bot/signals", async (req, res) => {
   const vol = stdDev(dailyReturns(prices));
   const slMul = 2 * vol;
   const tpMul = 3 * vol;
-  const entry = tick.price;
+  const entry = currentPrice;
   const stopLoss = action === "hold" ? entry : +(entry * (1 - dir * slMul)).toFixed(precisionFor(entry));
   const takeProfit = action === "hold" ? entry : +(entry * (1 + dir * tpMul)).toFixed(precisionFor(entry));
 
@@ -370,8 +376,9 @@ router.post("/bot/backtest", async (req, res) => {
     res.status(404).json({ error: "unknown symbol" });
     return;
   }
+  const liveAnchor = (await getLivePrice(symbol)) ?? tick.price;
   const [strat] = await db.select().from(botStrategyTable).where(eq(botStrategyTable.id, "default"));
-  const history = priceHistory(symbol, tick.price, days);
+  const history = priceHistory(symbol, liveAnchor, days);
   const prices = history.map((h) => h.price);
 
   let equity = 100;
@@ -454,6 +461,21 @@ function precisionFor(base: number): number {
 router.get("/bot/symbols", (_req, res) => {
   const tradable = getCatalog().filter((c) => ["forex", "gold", "crypto"].includes(c.assetType));
   res.json(tradable.map((c) => ({ symbol: c.symbol, name: c.name, assetType: c.assetType })));
+});
+
+// Live market prices for all bot pairs
+router.get("/bot/prices", async (_req, res) => {
+  const quotes = await getLiveQuotes();
+  res.json(
+    quotes.map((q) => ({
+      symbol: q.symbol,
+      price: q.price,
+      prevPrice: q.prevPrice,
+      changePct: q.prevPrice > 0 ? +((q.price - q.prevPrice) / q.prevPrice * 100).toFixed(3) : 0,
+      source: q.source,
+      fetchedAt: q.fetchedAt,
+    })),
+  );
 });
 
 export default router;

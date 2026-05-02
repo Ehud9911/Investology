@@ -584,6 +584,19 @@ export const DispatchBotSignalResponse = zod.object({
 });
 
 /**
+ * @summary Live market prices for all bot-tradable pairs
+ */
+export const ListBotPricesResponseItem = zod.object({
+  symbol: zod.string(),
+  price: zod.number(),
+  prevPrice: zod.number(),
+  changePct: zod.number(),
+  source: zod.enum(["live", "fallback"]),
+  fetchedAt: zod.coerce.date(),
+});
+export const ListBotPricesResponse = zod.array(ListBotPricesResponseItem);
+
+/**
  * @summary Run an event-driven backtest for a symbol
  */
 export const runBacktestBodyDaysDefault = 180;

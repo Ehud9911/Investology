@@ -388,6 +388,23 @@ export interface BacktestResult {
   tradeLog: BacktestTrade[];
 }
 
+export type BotLiveQuoteSource =
+  (typeof BotLiveQuoteSource)[keyof typeof BotLiveQuoteSource];
+
+export const BotLiveQuoteSource = {
+  live: "live",
+  fallback: "fallback",
+} as const;
+
+export interface BotLiveQuote {
+  symbol: string;
+  price: number;
+  prevPrice: number;
+  changePct: number;
+  source: BotLiveQuoteSource;
+  fetchedAt: string;
+}
+
 export type ListHoldingsParams = {
   assetType?: AssetType;
 };

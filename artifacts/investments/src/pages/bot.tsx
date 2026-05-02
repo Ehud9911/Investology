@@ -10,8 +10,10 @@ import {
   useGenerateBotSignal,
   useDispatchBotSignal,
   useRunBacktest,
+  useListBotPrices,
   type BotSignal,
   type EconomicEvent,
+  type BotLiveQuote,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +31,57 @@ type Tab = "overview" | "signals" | "calendar" | "backtest" | "connect";
 const PAIRS = ["USDZAR", "EURZAR", "GBPZAR", "AUDZAR", "XAUZAR", "BTCZAR", "ETHZAR"];
 
 const formatNum = (n: number, dp = 4) => Number(n).toLocaleString("en-ZA", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+
+function priceDp(sym: string) {
+  if (sym.startsWith("BTC") || sym.startsWith("ETH") || sym.startsWith("XAU")) return 0;
+  if (sym.startsWith("SOL")) return 2;
+  return 4;
+}
+
+function PricesTicker() {
+  const { data: quotes } = useListBotPrices({
+    query: { refetchInterval: 60_000, staleTime: 55_000 },
+  });
+
+  if (!quotes) {
+    return (
+      <div className="flex gap-3 overflow-x-auto py-1">
+        {PAIRS.map((p) => <Skeleton key={p} className="h-9 w-28 shrink-0" />)}
+      </div>
+    );
+  }
+
+  const allLive = quotes.every((q) => q.source === "live");
+
+  return (
+    <div className="relative">
+      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+        {quotes.map((q) => {
+          const up = q.changePct >= 0;
+          const colour = up ? "text-[#00c853]" : "text-[#ff3b30]";
+          const dp = priceDp(q.symbol);
+          const priceStr = dp === 0
+            ? Number(q.price).toLocaleString("en-ZA", { maximumFractionDigits: 0 })
+            : Number(q.price).toLocaleString("en-ZA", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+          return (
+            <div key={q.symbol} className="shrink-0 bg-secondary/40 border border-border/30 rounded-sm px-3 py-2 min-w-[120px]">
+              <div className="text-[10px] font-mono text-muted-foreground uppercase mb-0.5">{q.symbol}</div>
+              <div className={`text-sm font-mono font-medium tab-nums`}>{priceStr}</div>
+              <div className={`text-[10px] font-mono ${q.changePct === 0 ? "text-muted-foreground" : colour}`}>
+                {q.changePct === 0 ? "—" : `${up ? "▲" : "▼"} ${Math.abs(q.changePct).toFixed(3)}%`}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="absolute right-0 top-0 flex items-center gap-1 pointer-events-none">
+        <Badge variant="outline" className={`text-[9px] uppercase font-mono ${allLive ? "border-[#00c853]/50 text-[#00c853]" : "border-yellow-500/50 text-yellow-400"}`}>
+          {allLive ? "● Live" : "● Est"}
+        </Badge>
+      </div>
+    </div>
+  );
+}
 
 export default function BotPage() {
   const [tab, setTab] = useState<Tab>("overview");
@@ -55,6 +108,8 @@ export default function BotPage() {
           </p>
         </div>
       </section>
+
+      <PricesTicker />
 
       <div className="flex gap-1 bg-secondary/40 p-1 rounded-md overflow-x-auto">
         {tabs.map((t) => {

@@ -420,6 +420,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DispatchResult"
+  /bot/prices:
+    get:
+      operationId: listBotPrices
+      tags: [bot]
+      summary: Live market prices for all bot-tradable pairs
+      responses:
+        "200":
+          description: Array of live quotes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BotLiveQuote"
+
   /bot/backtest:
     post:
       operationId: runBacktest
@@ -1057,3 +1072,21 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/BacktestTrade"
+    BotLiveQuote:
+      type: object
+      required: [symbol, price, prevPrice, changePct, source, fetchedAt]
+      properties:
+        symbol:
+          type: string
+        price:
+          type: number
+        prevPrice:
+          type: number
+        changePct:
+          type: number
+        source:
+          type: string
+          enum: [live, fallback]
+        fetchedAt:
+          type: string
+          format: date-time

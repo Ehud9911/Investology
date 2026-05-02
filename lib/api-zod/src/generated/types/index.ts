@@ -19,6 +19,8 @@ export * from "./botConnectionInput";
 export * from "./botConnectionInputBridge";
 export * from "./botConnectionInputPlatform";
 export * from "./botConnectionPlatform";
+export * from "./botLiveQuote";
+export * from "./botLiveQuoteSource";
 export * from "./botPosition";
 export * from "./botPositionSide";
 export * from "./botSignal";

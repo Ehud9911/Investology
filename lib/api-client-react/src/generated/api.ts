@@ -23,6 +23,7 @@ import type {
   BacktestResult,
   BotConnection,
   BotConnectionInput,
+  BotLiveQuote,
   BotPosition,
   BotSignal,
   BotStrategy,
@@ -2123,6 +2124,81 @@ export const useDispatchBotSignal = <
 > => {
   return useMutation(getDispatchBotSignalMutationOptions(options));
 };
+
+/**
+ * @summary Live market prices for all bot-tradable pairs
+ */
+export const getListBotPricesUrl = () => {
+  return `/api/bot/prices`;
+};
+
+export const listBotPrices = async (
+  options?: RequestInit,
+): Promise<BotLiveQuote[]> => {
+  return customFetch<BotLiveQuote[]>(getListBotPricesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListBotPricesQueryKey = () => {
+  return [`/api/bot/prices`] as const;
+};
+
+export const getListBotPricesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listBotPrices>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listBotPrices>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListBotPricesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listBotPrices>>> = ({
+    signal,
+  }) => listBotPrices({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listBotPrices>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListBotPricesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listBotPrices>>
+>;
+export type ListBotPricesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Live market prices for all bot-tradable pairs
+ */
+
+export function useListBotPrices<
+  TData = Awaited<ReturnType<typeof listBotPrices>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listBotPrices>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListBotPricesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Run an event-driven backtest for a symbol
