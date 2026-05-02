@@ -1086,7 +1086,7 @@ components:
           type: number
         source:
           type: string
-          enum: [live, fallback]
+          enum: [live, derived, fallback]
         fetchedAt:
           type: string
           format: date-time

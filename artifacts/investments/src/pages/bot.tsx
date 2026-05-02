@@ -14,6 +14,8 @@ import {
   type BotSignal,
   type EconomicEvent,
   type BotLiveQuote,
+  BotConnectionInputPlatform,
+  BotConnectionInputBridge,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,57 +29,114 @@ import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis, YAxis } from "rec
 import { useToast } from "@/hooks/use-toast";
 
 type Tab = "overview" | "signals" | "calendar" | "backtest" | "connect";
+type AssetFilter = "all" | "forex" | "metals" | "crypto";
 
-const PAIRS = ["USDZAR", "EURZAR", "GBPZAR", "AUDZAR", "XAUZAR", "BTCZAR", "ETHZAR"];
+const ALL_PAIRS: { symbol: string; type: AssetFilter }[] = [
+  // Forex majors
+  { symbol: "USDZAR", type: "forex" }, { symbol: "EURZAR", type: "forex" },
+  { symbol: "GBPZAR", type: "forex" }, { symbol: "JPYZAR", type: "forex" },
+  { symbol: "CHFZAR", type: "forex" }, { symbol: "AUDZAR", type: "forex" },
+  { symbol: "CADZAR", type: "forex" }, { symbol: "NZDZAR", type: "forex" },
+  // Forex minors
+  { symbol: "SGDZAR", type: "forex" }, { symbol: "HKDZAR", type: "forex" },
+  { symbol: "CNYZAR", type: "forex" }, { symbol: "NOKZAR", type: "forex" },
+  { symbol: "SEKZAR", type: "forex" }, { symbol: "TRYZAR", type: "forex" },
+  { symbol: "INRZAR", type: "forex" }, { symbol: "MXNZAR", type: "forex" },
+  { symbol: "BRZAR",  type: "forex" },
+  // Metals
+  { symbol: "XAUZAR", type: "metals" }, { symbol: "XAGZAR", type: "metals" },
+  { symbol: "XPTZAR", type: "metals" }, { symbol: "XPDZAR", type: "metals" },
+  // Crypto
+  { symbol: "BTCZAR",  type: "crypto" }, { symbol: "ETHZAR",  type: "crypto" },
+  { symbol: "BNBZAR",  type: "crypto" }, { symbol: "SOLZAR",  type: "crypto" },
+  { symbol: "XRPZAR",  type: "crypto" }, { symbol: "ADAZAR",  type: "crypto" },
+  { symbol: "AVAXZAR", type: "crypto" }, { symbol: "DOTZAR",  type: "crypto" },
+  { symbol: "LINKZAR", type: "crypto" }, { symbol: "LTCZAR",  type: "crypto" },
+  { symbol: "XLMZAR",  type: "crypto" }, { symbol: "DOGEZAR", type: "crypto" },
+];
 
-const formatNum = (n: number, dp = 4) => Number(n).toLocaleString("en-ZA", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+const formatNum = (n: number, dp = 4) =>
+  Number(n).toLocaleString("en-ZA", { minimumFractionDigits: dp, maximumFractionDigits: dp });
 
-function priceDp(sym: string) {
-  if (sym.startsWith("BTC") || sym.startsWith("ETH") || sym.startsWith("XAU")) return 0;
-  if (sym.startsWith("SOL")) return 2;
-  return 4;
+function fmtPrice(price: number): string {
+  if (price >= 10_000) return Number(price).toLocaleString("en-ZA", { maximumFractionDigits: 0 });
+  if (price >= 100)    return Number(price).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (price >= 1)      return Number(price).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  return Number(price).toLocaleString("en-ZA", { minimumFractionDigits: 4, maximumFractionDigits: 5 });
 }
 
+const ASSET_FILTER_LABELS: Record<AssetFilter, string> = {
+  all: "All", forex: "Forex", metals: "Metals", crypto: "Crypto",
+};
+
 function PricesTicker() {
-  const { data: quotes } = useListBotPrices({
-    query: { refetchInterval: 60_000, staleTime: 55_000 },
-  });
+  const [filter, setFilter] = useState<AssetFilter>("all");
+  const { data: quotes, refetch } = useListBotPrices();
 
-  if (!quotes) {
-    return (
-      <div className="flex gap-3 overflow-x-auto py-1">
-        {PAIRS.map((p) => <Skeleton key={p} className="h-9 w-28 shrink-0" />)}
-      </div>
-    );
-  }
+  // Auto-refresh every 60 s to pick up new live prices from the server cache
+  useEffect(() => {
+    const id = setInterval(() => { void refetch(); }, 60_000);
+    return () => clearInterval(id);
+  }, [refetch]);
 
-  const allLive = quotes.every((q) => q.source === "live");
+  const quoteMap = useMemo(() => {
+    const m = new Map<string, BotLiveQuote>();
+    (quotes ?? []).forEach((q) => m.set(q.symbol, q));
+    return m;
+  }, [quotes]);
+
+  const visible = ALL_PAIRS.filter((p) => filter === "all" || p.type === filter);
+
+  const liveCount = quotes?.filter((q) => q.source === "live").length ?? 0;
+  const totalCount = quotes?.length ?? 0;
 
   return (
-    <div className="relative">
-      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-        {quotes.map((q) => {
-          const up = q.changePct >= 0;
-          const colour = up ? "text-[#00c853]" : "text-[#ff3b30]";
-          const dp = priceDp(q.symbol);
-          const priceStr = dp === 0
-            ? Number(q.price).toLocaleString("en-ZA", { maximumFractionDigits: 0 })
-            : Number(q.price).toLocaleString("en-ZA", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex gap-1 bg-secondary/30 p-0.5 rounded-sm">
+          {(["all", "forex", "metals", "crypto"] as AssetFilter[]).map((f) => (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className={`px-2.5 py-1 text-[10px] uppercase font-mono tracking-wider rounded-sm ${filter === f ? "bg-background text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              {ASSET_FILTER_LABELS[f]}
+            </button>
+          ))}
+        </div>
+        {quotes && (
+          <Badge variant="outline" className={`text-[9px] uppercase font-mono ${liveCount === totalCount ? "border-[#00c853]/50 text-[#00c853]" : "border-yellow-500/50 text-yellow-400"}`}>
+            {liveCount === totalCount ? "● All Live" : `● ${liveCount}/${totalCount} Live`}
+          </Badge>
+        )}
+      </div>
+
+      <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
+        {!quotes &&
+          visible.slice(0, 8).map((p) => <Skeleton key={p.symbol} className="h-[72px] w-28 shrink-0" />)
+        }
+        {quotes && visible.map((p) => {
+          const q = quoteMap.get(p.symbol);
+          if (!q) return null;
+          const up = q.changePct > 0;
+          const down = q.changePct < 0;
+          const colour = up ? "text-[#00c853]" : down ? "text-[#ff3b30]" : "text-muted-foreground";
           return (
-            <div key={q.symbol} className="shrink-0 bg-secondary/40 border border-border/30 rounded-sm px-3 py-2 min-w-[120px]">
-              <div className="text-[10px] font-mono text-muted-foreground uppercase mb-0.5">{q.symbol}</div>
-              <div className={`text-sm font-mono font-medium tab-nums`}>{priceStr}</div>
-              <div className={`text-[10px] font-mono ${q.changePct === 0 ? "text-muted-foreground" : colour}`}>
+            <div key={q.symbol} className="shrink-0 bg-secondary/40 border border-border/30 rounded-sm px-3 py-2 min-w-[120px] hover:border-border/70 transition-colors">
+              <div className="flex items-center justify-between mb-0.5">
+                <span className="text-[10px] font-mono text-muted-foreground uppercase">{q.symbol}</span>
+                <span className="text-[8px] font-mono text-muted-foreground/60 uppercase">{q.source === "live" ? "●" : q.source === "derived" ? "◈" : "○"}</span>
+              </div>
+              <div className="text-sm font-mono font-medium tab-nums leading-tight">{fmtPrice(q.price)}</div>
+              <div className={`text-[10px] font-mono mt-0.5 ${colour}`}>
                 {q.changePct === 0 ? "—" : `${up ? "▲" : "▼"} ${Math.abs(q.changePct).toFixed(3)}%`}
               </div>
             </div>
           );
         })}
       </div>
-      <div className="absolute right-0 top-0 flex items-center gap-1 pointer-events-none">
-        <Badge variant="outline" className={`text-[9px] uppercase font-mono ${allLive ? "border-[#00c853]/50 text-[#00c853]" : "border-yellow-500/50 text-yellow-400"}`}>
-          {allLive ? "● Live" : "● Est"}
-        </Badge>
+      <div className="text-[9px] font-mono text-muted-foreground/50 flex gap-3">
+        <span>● Live  ◈ Gold-derived  ○ Estimated</span>
       </div>
     </div>
   );
@@ -244,6 +303,29 @@ function StatCard({ label, value, sub, tone, icon: Icon }: { label: string; valu
 }
 
 /* ────── SIGNALS ────── */
+const PAIR_GROUPS: { label: string; type: AssetFilter; pairs: string[] }[] = [
+  { label: "Forex Majors", type: "forex", pairs: ["USDZAR","EURZAR","GBPZAR","JPYZAR","CHFZAR","AUDZAR","CADZAR","NZDZAR"] },
+  { label: "Forex Minors", type: "forex", pairs: ["SGDZAR","HKDZAR","CNYZAR","NOKZAR","SEKZAR","TRYZAR","INRZAR","MXNZAR","BRZAR"] },
+  { label: "Precious Metals", type: "metals", pairs: ["XAUZAR","XAGZAR","XPTZAR","XPDZAR"] },
+  { label: "Crypto", type: "crypto", pairs: ["BTCZAR","ETHZAR","BNBZAR","SOLZAR","XRPZAR","ADAZAR","AVAXZAR","DOTZAR","LINKZAR","LTCZAR","XLMZAR","DOGEZAR"] },
+];
+
+function PairSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="w-full bg-secondary/40 border border-border/40 rounded-sm px-2 py-2 text-xs font-mono"
+    >
+      {PAIR_GROUPS.map((g) => (
+        <optgroup key={g.label} label={g.label}>
+          {g.pairs.map((p) => <option key={p} value={p}>{p}</option>)}
+        </optgroup>
+      ))}
+    </select>
+  );
+}
+
 function Signals() {
   const { data: signals, refetch } = useListBotSignals();
   const generate = useGenerateBotSignal();
@@ -282,9 +364,7 @@ function Signals() {
         <CardContent className="p-4">
           <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-3 items-end">
             <Field label="Symbol">
-              <select value={symbol} onChange={(e) => setSymbol(e.target.value)} className="w-full bg-secondary/40 border border-border/40 rounded-sm px-2 py-2 text-xs font-mono">
-                {PAIRS.map((p) => <option key={p} value={p}>{p}</option>)}
-              </select>
+              <PairSelect value={symbol} onChange={setSymbol} />
             </Field>
             <Field label="Timeframe">
               <div className="flex gap-1 bg-secondary/40 p-1 rounded-sm">
@@ -439,9 +519,9 @@ function EventRow({ event, compact }: { event: EconomicEvent; compact?: boolean 
           </div>
         )}
       </div>
-      {!compact && !!event.affects.length && (
+      {!compact && !!(event.affects ?? []).length && (
         <div className="hidden md:flex flex-wrap gap-1 max-w-[200px] justify-end">
-          {event.affects.slice(0, 3).map((a) => (
+          {(event.affects ?? []).slice(0, 3).map((a) => (
             <Badge key={a} variant="outline" className="text-[9px] uppercase font-mono border-border/40 text-muted-foreground">{a}</Badge>
           ))}
         </div>
@@ -469,9 +549,7 @@ function Backtest() {
         </CardHeader>
         <CardContent className="p-4 grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-3 items-end">
           <Field label="Symbol">
-            <select value={symbol} onChange={(e) => setSymbol(e.target.value)} className="w-full bg-secondary/40 border border-border/40 rounded-sm px-2 py-2 text-xs font-mono">
-              {PAIRS.map((p) => <option key={p} value={p}>{p}</option>)}
-            </select>
+            <PairSelect value={symbol} onChange={setSymbol} />
           </Field>
           <Field label={`Window (${days} days)`}>
             <input type="range" min={30} max={365} value={days} onChange={(e) => setDays(Number(e.target.value))} className="w-full" />
@@ -561,7 +639,11 @@ function Connect() {
   const updateStrat = useUpdateBotStrategy();
   const { toast } = useToast();
 
-  const [form, setForm] = useState({ platform: "mt5", bridge: "metaapi", accountLogin: "", serverName: "", region: "", connected: false });
+  const [form, setForm] = useState<{
+    platform: typeof BotConnectionInputPlatform[keyof typeof BotConnectionInputPlatform];
+    bridge: typeof BotConnectionInputBridge[keyof typeof BotConnectionInputBridge];
+    accountLogin: string; serverName: string; region: string; connected: boolean;
+  }>({ platform: BotConnectionInputPlatform.mt5, bridge: BotConnectionInputBridge.metaapi, accountLogin: "", serverName: "", region: "", connected: false });
   const [strForm, setStrForm] = useState({ riskPerTradePct: 1, fastMa: 10, slowMa: 30, rsiPeriod: 14, rsiOverbought: 70, rsiOversold: 30, useFundamentals: true });
 
   useEffect(() => {

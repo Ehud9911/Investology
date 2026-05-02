@@ -591,7 +591,7 @@ export const ListBotPricesResponseItem = zod.object({
   price: zod.number(),
   prevPrice: zod.number(),
   changePct: zod.number(),
-  source: zod.enum(["live", "fallback"]),
+  source: zod.enum(["live", "derived", "fallback"]),
   fetchedAt: zod.coerce.date(),
 });
 export const ListBotPricesResponse = zod.array(ListBotPricesResponseItem);

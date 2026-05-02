@@ -42,21 +42,46 @@ const CATALOG: PriceInfo[] = [
   { symbol: "SYGSKL", name: "Sygnia Skeleton 70 RA", assetType: "retirement", basePrice: 2.4120 },
   { symbol: "OMRA", name: "Old Mutual Wealth RA", assetType: "retirement", basePrice: 3.1840 },
 
-  // Forex pairs relevant to SA
-  { symbol: "USDZAR", name: "US Dollar / SA Rand", assetType: "forex", basePrice: 18.42 },
-  { symbol: "EURZAR", name: "Euro / SA Rand", assetType: "forex", basePrice: 19.95 },
-  { symbol: "GBPZAR", name: "British Pound / SA Rand", assetType: "forex", basePrice: 23.41 },
-  { symbol: "AUDZAR", name: "Australian Dollar / SA Rand", assetType: "forex", basePrice: 12.18 },
+  // ── Forex: Major ZAR pairs ──────────────────────────────────────────────
+  { symbol: "USDZAR", name: "US Dollar / ZAR", assetType: "forex", basePrice: 16.65 },
+  { symbol: "EURZAR", name: "Euro / ZAR", assetType: "forex", basePrice: 19.53 },
+  { symbol: "GBPZAR", name: "British Pound / ZAR", assetType: "forex", basePrice: 22.59 },
+  { symbol: "AUDZAR", name: "Australian Dollar / ZAR", assetType: "forex", basePrice: 11.99 },
+  { symbol: "JPYZAR", name: "Japanese Yen / ZAR", assetType: "forex", basePrice: 0.1060 },
+  { symbol: "CHFZAR", name: "Swiss Franc / ZAR", assetType: "forex", basePrice: 21.30 },
+  { symbol: "CADZAR", name: "Canadian Dollar / ZAR", assetType: "forex", basePrice: 12.25 },
+  { symbol: "NZDZAR", name: "New Zealand Dollar / ZAR", assetType: "forex", basePrice: 9.82 },
+  // ── Forex: Minor ZAR pairs ───────────────────────────────────────────────
+  { symbol: "SGDZAR", name: "Singapore Dollar / ZAR", assetType: "forex", basePrice: 13.08 },
+  { symbol: "HKDZAR", name: "Hong Kong Dollar / ZAR", assetType: "forex", basePrice: 2.13 },
+  { symbol: "CNYZAR", name: "Chinese Yuan / ZAR", assetType: "forex", basePrice: 2.37 },
+  { symbol: "NOKZAR", name: "Norwegian Krone / ZAR", assetType: "forex", basePrice: 1.79 },
+  { symbol: "SEKZAR", name: "Swedish Krona / ZAR", assetType: "forex", basePrice: 1.81 },
+  { symbol: "TRYZAR", name: "Turkish Lira / ZAR", assetType: "forex", basePrice: 0.369 },
+  { symbol: "INRZAR", name: "Indian Rupee / ZAR", assetType: "forex", basePrice: 0.1753 },
+  { symbol: "MXNZAR", name: "Mexican Peso / ZAR", assetType: "forex", basePrice: 0.952 },
+  { symbol: "BRZAR",  name: "Brazilian Real / ZAR",  assetType: "forex", basePrice: 3.348 },
 
-  // Gold (priced in ZAR)
-  { symbol: "XAUZAR", name: "Gold / oz (ZAR)", assetType: "gold", basePrice: 48920.00 },
-  { symbol: "KRUG", name: "Krugerrand (1 oz)", assetType: "gold", basePrice: 44150.00 },
-  { symbol: "XAGZAR", name: "Silver / oz (ZAR)", assetType: "gold", basePrice: 575.00 },
+  // ── Precious Metals (priced in ZAR per troy oz) ─────────────────────────
+  { symbol: "XAUZAR", name: "Gold / oz (ZAR)", assetType: "gold", basePrice: 76671 },
+  { symbol: "XAGZAR", name: "Silver / oz (ZAR)", assetType: "gold", basePrice: 633 },
+  { symbol: "XPTZAR", name: "Platinum / oz (ZAR)", assetType: "gold", basePrice: 15820 },
+  { symbol: "XPDZAR", name: "Palladium / oz (ZAR)", assetType: "gold", basePrice: 15820 },
+  { symbol: "KRUG",   name: "Krugerrand (1 oz gold)", assetType: "gold", basePrice: 76500 },
 
-  // Crypto in ZAR
-  { symbol: "BTCZAR", name: "Bitcoin / ZAR", assetType: "crypto", basePrice: 1250000.00 },
-  { symbol: "ETHZAR", name: "Ethereum / ZAR", assetType: "crypto", basePrice: 65200.00 },
-  { symbol: "SOLZAR", name: "Solana / ZAR", assetType: "crypto", basePrice: 3105.00 },
+  // ── Crypto in ZAR ────────────────────────────────────────────────────────
+  { symbol: "BTCZAR",  name: "Bitcoin / ZAR",         assetType: "crypto", basePrice: 1305000 },
+  { symbol: "ETHZAR",  name: "Ethereum / ZAR",        assetType: "crypto", basePrice: 38300 },
+  { symbol: "BNBZAR",  name: "BNB / ZAR",             assetType: "crypto", basePrice: 10300 },
+  { symbol: "SOLZAR",  name: "Solana / ZAR",          assetType: "crypto", basePrice: 1400 },
+  { symbol: "XRPZAR",  name: "XRP / ZAR",             assetType: "crypto", basePrice: 23.10 },
+  { symbol: "ADAZAR",  name: "Cardano / ZAR",         assetType: "crypto", basePrice: 4.15 },
+  { symbol: "AVAXZAR", name: "Avalanche / ZAR",       assetType: "crypto", basePrice: 151 },
+  { symbol: "DOTZAR",  name: "Polkadot / ZAR",        assetType: "crypto", basePrice: 20.20 },
+  { symbol: "LINKZAR", name: "Chainlink / ZAR",       assetType: "crypto", basePrice: 152 },
+  { symbol: "LTCZAR",  name: "Litecoin / ZAR",        assetType: "crypto", basePrice: 925 },
+  { symbol: "XLMZAR",  name: "Stellar / ZAR",         assetType: "crypto", basePrice: 2.67 },
+  { symbol: "DOGEZAR", name: "Dogecoin / ZAR",        assetType: "crypto", basePrice: 1.81 },
 ];
 
 function hashSeed(s: string): number {

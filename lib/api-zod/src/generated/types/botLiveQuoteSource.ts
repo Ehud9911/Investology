@@ -11,5 +11,6 @@ export type BotLiveQuoteSource =
 
 export const BotLiveQuoteSource = {
   live: "live",
+  derived: "derived",
   fallback: "fallback",
 } as const;
