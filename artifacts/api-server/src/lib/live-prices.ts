@@ -1,15 +1,20 @@
 /**
- * Live market prices for all bot-tradable pairs.
+ * Live market prices for all bot-tradable pairs (global, USD-quoted).
  *
- * Sources (free, no API key):
- *   open.er-api.com  — all forex pairs (ECB/mid-market daily rates via USD base)
- *   CoinGecko        — crypto in ZAR + gold (XAUT Tether Gold ≈ 1 troy oz)
+ * Sources (free, no API key required):
+ *   open.er-api.com  — all forex pairs (ECB/mid-market daily rates, USD base)
+ *   CoinGecko        — crypto in USD + gold (XAUT Tether Gold ≈ 1 troy oz)
  *
- * Silver (XAGZAR), Platinum (XPTZAR) and Palladium (XPDZAR) derive from
- * live gold ZAR price using typical spot ratios when gold is available,
+ * Silver (XAGUSD), Platinum (XPTUSD) and Palladium (XPDUSD) derive from the
+ * live gold USD price using typical spot ratios when gold is available,
  * otherwise fall back to static values.
  *
- * Results are cached for CACHE_TTL_MS to avoid hammering free APIs.
+ * open.er-api responses are USD-base, so `rates[XYZ]` = how many XYZ per 1 USD:
+ *   USDXYZ   = rates[XYZ]
+ *   XYZUSD   = 1 / rates[XYZ]
+ *   XYZABC   = rates[ABC] / rates[XYZ]   (cross rate)
+ *
+ * Results are cached for CACHE_TTL_MS to avoid hammering the free APIs.
  */
 
 export interface LiveQuote {
@@ -29,47 +34,105 @@ interface Cache {
 
 let cache: Cache | null = null;
 
-/** Static fallback prices (ZAR) used when APIs fail */
+/** Static fallback prices used when the live APIs fail */
 const FALLBACK: Record<string, number> = {
-  // Majors
-  USDZAR: 16.65, EURZAR: 19.53, GBPZAR: 22.59, AUDZAR: 11.99,
-  JPYZAR: 0.1060, CHFZAR: 21.30, CADZAR: 12.25, NZDZAR: 9.82,
-  // Minors
-  SGDZAR: 13.08, HKDZAR: 2.13, CNYZAR: 2.37, NOKZAR: 1.79,
-  SEKZAR: 1.81, TRYZAR: 0.369, INRZAR: 0.1753, MXNZAR: 0.952,
-  BRZAR: 3.348,
-  // Metals
-  XAUZAR: 76671, XAGZAR: 633, XPTZAR: 15820, XPDZAR: 15820,
-  // Crypto
-  BTCZAR: 1305000, ETHZAR: 38300, BNBZAR: 10300, SOLZAR: 1400,
-  XRPZAR: 23.10, ADAZAR: 4.15, AVAXZAR: 151, DOTZAR: 20.20,
-  LINKZAR: 152, LTCZAR: 925, XLMZAR: 2.67, DOGEZAR: 1.81,
+  // Forex majors
+  EURUSD: 1.0850, GBPUSD: 1.2650, AUDUSD: 0.6630, NZDUSD: 0.6020,
+  USDJPY: 152.40, USDCHF: 0.9020, USDCAD: 1.3580,
+  // Forex crosses
+  EURGBP: 0.8580, EURJPY: 165.40, GBPJPY: 192.80, EURAUD: 1.6360,
+  EURCHF: 0.9790, AUDJPY: 101.05, CHFJPY: 168.95, NZDJPY: 91.74,
+  // Forex exotics
+  USDZAR: 18.65, USDTRY: 32.40, USDMXN: 17.50, USDSGD: 1.3490,
+  USDHKD: 7.8200, USDCNH: 7.2350, USDNOK: 10.85, USDSEK: 10.62,
+  // Metals (USD per oz)
+  XAUUSD: 4115, XAGUSD: 41.15, XPTUSD: 945, XPDUSD: 1015,
+  // Crypto (USD)
+  BTCUSD: 70000, ETHUSD: 2050, BNBUSD: 555, SOLUSD: 75,
+  XRPUSD: 1.24, ADAUSD: 0.225, AVAXUSD: 8.10, DOTUSD: 1.085,
+  LINKUSD: 8.15, LTCUSD: 49.65, XLMUSD: 0.143, DOGEUSD: 0.097,
 };
 
-/** open.er-api currency code → ZAR pair symbol */
-const FOREX_MAP: Record<string, string> = {
-  EUR: "EURZAR", GBP: "GBPZAR", AUD: "AUDZAR", JPY: "JPYZAR",
-  CHF: "CHFZAR", CAD: "CADZAR", NZD: "NZDZAR", SGD: "SGDZAR",
-  HKD: "HKDZAR", CNY: "CNYZAR", NOK: "NOKZAR", SEK: "SEKZAR",
-  TRY: "TRYZAR", INR: "INRZAR", MXN: "MXNZAR", BRL: "BRZAR",
-};
+/** Pairs where USD is the base (price = rates[code], code is the quote leg) */
+const USD_BASE_PAIRS: { symbol: string; code: string }[] = [
+  { symbol: "USDJPY", code: "JPY" },
+  { symbol: "USDCHF", code: "CHF" },
+  { symbol: "USDCAD", code: "CAD" },
+  { symbol: "USDZAR", code: "ZAR" },
+  { symbol: "USDTRY", code: "TRY" },
+  { symbol: "USDMXN", code: "MXN" },
+  { symbol: "USDSGD", code: "SGD" },
+  { symbol: "USDHKD", code: "HKD" },
+  { symbol: "USDCNH", code: "CNY" }, // open.er-api uses CNY for offshore yuan
+  { symbol: "USDNOK", code: "NOK" },
+  { symbol: "USDSEK", code: "SEK" },
+];
 
-/** CoinGecko coin ID → ZAR pair symbol */
+/** Pairs where USD is the quote leg (price = 1 / rates[code]) */
+const USD_QUOTE_PAIRS: { symbol: string; code: string }[] = [
+  { symbol: "EURUSD", code: "EUR" },
+  { symbol: "GBPUSD", code: "GBP" },
+  { symbol: "AUDUSD", code: "AUD" },
+  { symbol: "NZDUSD", code: "NZD" },
+];
+
+/**
+ * Crosses (no USD leg) — price = rates[quote] / rates[base].
+ * For symbol XYZABC: base = XYZ, quote = ABC.
+ */
+const CROSS_PAIRS: { symbol: string; base: string; quote: string }[] = [
+  { symbol: "EURGBP", base: "EUR", quote: "GBP" },
+  { symbol: "EURJPY", base: "EUR", quote: "JPY" },
+  { symbol: "GBPJPY", base: "GBP", quote: "JPY" },
+  { symbol: "EURAUD", base: "EUR", quote: "AUD" },
+  { symbol: "EURCHF", base: "EUR", quote: "CHF" },
+  { symbol: "AUDJPY", base: "AUD", quote: "JPY" },
+  { symbol: "CHFJPY", base: "CHF", quote: "JPY" },
+  { symbol: "NZDJPY", base: "NZD", quote: "JPY" },
+];
+
+/** CoinGecko coin ID → USD pair symbol */
 const CRYPTO_MAP: Record<string, string> = {
-  "bitcoin":           "BTCZAR",
-  "ethereum":          "ETHZAR",
-  "binancecoin":       "BNBZAR",
-  "solana":            "SOLZAR",
-  "ripple":            "XRPZAR",
-  "cardano":           "ADAZAR",
-  "avalanche-2":       "AVAXZAR",
-  "polkadot":          "DOTZAR",
-  "chainlink":         "LINKZAR",
-  "litecoin":          "LTCZAR",
-  "stellar":           "XLMZAR",
-  "dogecoin":          "DOGEZAR",
-  "tether-gold":       "XAUZAR",   // 1 troy oz gold
+  "bitcoin":     "BTCUSD",
+  "ethereum":    "ETHUSD",
+  "binancecoin": "BNBUSD",
+  "solana":      "SOLUSD",
+  "ripple":      "XRPUSD",
+  "cardano":     "ADAUSD",
+  "avalanche-2": "AVAXUSD",
+  "polkadot":    "DOTUSD",
+  "chainlink":   "LINKUSD",
+  "litecoin":    "LTCUSD",
+  "stellar":     "XLMUSD",
+  "dogecoin":    "DOGEUSD",
+  "tether-gold": "XAUUSD",  // 1 token ≈ 1 troy oz gold (USD)
 };
+
+/**
+ * Symbol-aware tick precision matching MT4/MT5 conventions:
+ *   • JPY-quoted pairs (e.g. USDJPY, EURJPY)  → 3 dp  (digits=3, pip=0.01)
+ *   • Non-JPY forex (EURUSD, GBPUSD, USDZAR…) → 5 dp  (digits=5, pip=0.0001)
+ *   • Metals (XAUUSD/XAGUSD/XPTUSD/XPDUSD)    → 2 dp
+ *   • Crypto: scale-dependent (BTC 2 dp, ETH 2 dp, sub-$1 alts 6 dp)
+ */
+function precisionForSymbol(symbol: string, price: number): number {
+  const s = symbol.toUpperCase();
+  // JPY-quoted forex pairs trade at 2-3 dp regardless of magnitude.
+  if (/JPY$/.test(s) && s.length === 6 && !s.startsWith("BTC") && !s.startsWith("ETH")) return 3;
+  // Metals use the XAU/XAG/XPT/XPD prefix.
+  if (/^X[A-Z]{2}USD$/.test(s)) return 2;
+  // Non-JPY forex (6-char ending in 3-letter ISO code).
+  if (/^[A-Z]{6}$/.test(s) && /USD$|^USD/.test(s)) {
+    if (price >= 100) return 4; // exotics like USDTRY (~32) — keep 4 dp
+    return 5;
+  }
+  // Crypto / fallback by magnitude.
+  if (price >= 1000) return 2;
+  if (price >= 10)   return 4;
+  if (price >= 1)    return 4;
+  if (price >= 0.1)  return 5;
+  return 6;
+}
 
 async function fetchJson(url: string, timeoutMs = 8_000): Promise<unknown> {
   const ctrl = new AbortController();
@@ -88,17 +151,33 @@ async function fetchForex(quotes: Map<string, LiveQuote>, now: string): Promise<
     rates: Record<string, number>;
   };
   const rates = data.rates ?? {};
-  const zarPerUsd = rates["ZAR"];
-  if (!zarPerUsd || zarPerUsd <= 0) return;
 
-  quotes.set("USDZAR", { symbol: "USDZAR", price: +zarPerUsd.toFixed(4), prevPrice: zarPerUsd, source: "live", fetchedAt: now });
+  // USD-base pairs: USDXYZ = rates[XYZ]
+  for (const { symbol, code } of USD_BASE_PAIRS) {
+    const r = rates[code];
+    if (r && r > 0) {
+      const price = +r.toFixed(precisionForSymbol(symbol, r));
+      quotes.set(symbol, { symbol, price, prevPrice: price, source: "live", fetchedAt: now });
+    }
+  }
 
-  for (const [code, symbol] of Object.entries(FOREX_MAP)) {
-    const rate = rates[code];
-    if (rate && rate > 0) {
-      // cross rate: how many ZAR per 1 unit of `code`
-      const precision = rate > 50 ? 5 : rate > 1 ? 4 : 5;
-      const price = +(zarPerUsd / rate).toFixed(precision);
+  // USD-quote pairs: XYZUSD = 1 / rates[XYZ]
+  for (const { symbol, code } of USD_QUOTE_PAIRS) {
+    const r = rates[code];
+    if (r && r > 0) {
+      const p = 1 / r;
+      const price = +p.toFixed(precisionForSymbol(symbol, p));
+      quotes.set(symbol, { symbol, price, prevPrice: price, source: "live", fetchedAt: now });
+    }
+  }
+
+  // Crosses: XYZABC = rates[ABC] / rates[XYZ]
+  for (const { symbol, base, quote } of CROSS_PAIRS) {
+    const rb = rates[base];
+    const rq = rates[quote];
+    if (rb && rq && rb > 0 && rq > 0) {
+      const p = rq / rb;
+      const price = +p.toFixed(precisionForSymbol(symbol, p));
       quotes.set(symbol, { symbol, price, prevPrice: price, source: "live", fetchedAt: now });
     }
   }
@@ -107,38 +186,39 @@ async function fetchForex(quotes: Map<string, LiveQuote>, now: string): Promise<
 async function fetchCrypto(quotes: Map<string, LiveQuote>, now: string): Promise<void> {
   const ids = Object.keys(CRYPTO_MAP).join(",");
   const data = (await fetchJson(
-    `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=zar`,
+    `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd`,
   )) as Record<string, Record<string, number>>;
 
   for (const [coinId, symbol] of Object.entries(CRYPTO_MAP)) {
-    const price = data[coinId]?.zar;
+    const price = data[coinId]?.usd;
     if (price && price > 0) {
-      quotes.set(symbol, { symbol, price, prevPrice: price, source: "live", fetchedAt: now });
+      const p = +price.toFixed(precisionForSymbol(symbol, price));
+      quotes.set(symbol, { symbol, price: p, prevPrice: p, source: "live", fetchedAt: now });
     }
   }
 }
 
 /**
- * Silver, platinum and palladium are not available on free tier APIs.
- * Derive them from live gold price using approximate spot ratios when
- * gold is available, otherwise use fallbacks.
- *   Gold/Silver ratio  ≈ 100 (current ~105)
- *   Gold/Platinum ratio ≈ 5  (current ~4.8)
- *   Gold/Palladium ratio ≈ 5 (current ~4.8)
+ * Silver, platinum and palladium are not on free APIs — derive from live
+ * gold (XAUUSD) using approximate spot ratios.
+ *   Gold/Silver ratio    ≈ 100   (current ~100)
+ *   Gold/Platinum ratio  ≈ 4.4   (current ~4.4)
+ *   Gold/Palladium ratio ≈ 4.0   (current ~4.0)
  */
 function fillDerivedMetals(quotes: Map<string, LiveQuote>, now: string): void {
-  const gold = quotes.get("XAUZAR");
+  const gold = quotes.get("XAUUSD");
 
   const metals: { symbol: string; goldRatio: number }[] = [
-    { symbol: "XAGZAR", goldRatio: 100 },
-    { symbol: "XPTZAR", goldRatio: 5 },
-    { symbol: "XPDZAR", goldRatio: 5 },
+    { symbol: "XAGUSD", goldRatio: 100 },
+    { symbol: "XPTUSD", goldRatio: 4.4 },
+    { symbol: "XPDUSD", goldRatio: 4.0 },
   ];
 
   for (const { symbol, goldRatio } of metals) {
     if (!quotes.has(symbol)) {
       if (gold) {
-        const price = +( gold.price / goldRatio).toFixed(0);
+        const p = gold.price / goldRatio;
+        const price = +p.toFixed(precisionForSymbol(symbol, p));
         quotes.set(symbol, { symbol, price, prevPrice: price, source: "derived", fetchedAt: now });
       } else {
         const fb = FALLBACK[symbol] ?? 0;
@@ -159,7 +239,7 @@ async function fetchAllQuotes(): Promise<Map<string, LiveQuote>> {
 
   fillDerivedMetals(quotes, now);
 
-  // Fill any remaining symbols with fallback
+  // Backfill any remaining symbols with static fallback prices
   for (const [sym, fb] of Object.entries(FALLBACK)) {
     if (!quotes.has(sym)) {
       quotes.set(sym, { symbol: sym, price: fb, prevPrice: fb, source: "fallback", fetchedAt: now });
@@ -169,7 +249,7 @@ async function fetchAllQuotes(): Promise<Map<string, LiveQuote>> {
   return quotes;
 }
 
-/** Returns live quotes, using the cache when still fresh. */
+/** Returns live quotes, using the cache while still fresh. */
 export async function getLiveQuotes(): Promise<LiveQuote[]> {
   if (cache && Date.now() - cache.fetchedAt < CACHE_TTL_MS) {
     return Array.from(cache.quotes.values());
@@ -178,8 +258,8 @@ export async function getLiveQuotes(): Promise<LiveQuote[]> {
   const prevQuotes = cache?.quotes;
   const quotes = await fetchAllQuotes();
 
-  // Use previous live price as prevPrice for Δ computation.
-  // On first load prevPrice = current → Δ = 0 (avoids spurious big moves vs fallback).
+  // Use the previous cycle's price as prevPrice so changePct is a real Δ.
+  // First load: prevPrice = current → Δ = 0 (avoids spurious huge moves vs fallback).
   for (const q of quotes.values()) {
     const prev = prevQuotes?.get(q.symbol);
     q.prevPrice = (prev && prev.source !== "fallback") ? prev.price : q.price;
@@ -189,7 +269,7 @@ export async function getLiveQuotes(): Promise<LiveQuote[]> {
   return Array.from(quotes.values());
 }
 
-/** Get a single symbol's live price (ZAR), or null if unavailable. */
+/** Get a single symbol's live USD price, or null if unavailable. */
 export async function getLivePrice(symbol: string): Promise<number | null> {
   const quotes = await getLiveQuotes();
   return quotes.find((q) => q.symbol === symbol)?.price ?? null;

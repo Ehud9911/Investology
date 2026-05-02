@@ -12,7 +12,7 @@ const router: IRouter = Router();
 const DEFAULT_STRATEGY = {
   id: "default",
   name: "Hybrid Macro + Technical",
-  pairs: ["USDZAR", "EURZAR", "GBPZAR", "XAUZAR"],
+  pairs: ["EURUSD", "GBPUSD", "XAUUSD", "BTCUSD"],
   riskPerTradePct: "1.00",
   maxOpenTrades: 3,
   fastMa: 10,
@@ -187,20 +187,46 @@ function classifyTech(prices: number[], cfg: { fastMa: number; slowMa: number; r
   return { score: Math.max(-100, Math.min(100, score)), fast, slow, rsi: rsiVal };
 }
 
+/**
+ * Currency aliases — the economic calendar uses official ISO codes
+ * (e.g. CNY) while MT4/MT5 quotes some pairs against alternate codes
+ * (e.g. CNH for offshore Yuan). Normalize before currency comparison
+ * so events fire on the right pair.
+ */
+const CURRENCY_ALIAS: Record<string, string> = {
+  CNH: "CNY",
+};
+const normCurrency = (c: string): string => CURRENCY_ALIAS[c] ?? c;
+
+/**
+ * Split a 6-char symbol into its base + quote currency legs.
+ * Crypto/metals (BTC, ETH, XAU, XAG, …) are treated as the base.
+ * Returns null if the symbol can't be parsed.
+ */
+function splitPair(symbol: string): { base: string; quote: string } | null {
+  const s = symbol.toUpperCase();
+  if (s.length === 6) {
+    return { base: normCurrency(s.slice(0, 3)), quote: normCurrency(s.slice(3)) };
+  }
+  return null;
+}
+
 function classifyMacroDeterministic(events: EconomicEvent[], symbol: string) {
   // Used as fallback when AI is not available.
+  // Logic: an event that strengthens the BASE leg pushes the price up (bullish),
+  // while one that strengthens the QUOTE leg pushes it down (bearish).
+  const legs = splitPair(symbol);
+  if (!legs) return 0;
   let score = 0;
   for (const e of events) {
     const weight = e.impact === "high" ? 25 : e.impact === "medium" ? 12 : 5;
-    // Naive: rate hikes (forecast > previous) tend to strengthen the currency.
     const fNum = parseFloat((e.forecast ?? "").replace(/[^0-9.\-]/g, ""));
     const pNum = parseFloat((e.previous ?? "").replace(/[^0-9.\-]/g, ""));
-    if (!isNaN(fNum) && !isNaN(pNum)) {
-      const stronger = fNum > pNum ? 1 : fNum < pNum ? -1 : 0;
-      // For ZAR pairs (e.g. USDZAR), stronger USD => USDZAR up (good for "buy" signal on USDZAR)
-      if (symbol.endsWith("ZAR") && e.currency !== "ZAR") score += stronger * weight;
-      else if (symbol.endsWith("ZAR") && e.currency === "ZAR") score -= stronger * weight;
-    }
+    if (isNaN(fNum) || isNaN(pNum)) continue;
+    // Naive: a higher forecast = hawkish/strong currency.
+    const stronger = fNum > pNum ? 1 : fNum < pNum ? -1 : 0;
+    if (e.currency === legs.base) score += stronger * weight;
+    else if (e.currency === legs.quote) score -= stronger * weight;
   }
   return Math.max(-100, Math.min(100, score));
 }
@@ -294,8 +320,9 @@ router.post("/bot/signals", async (req, res) => {
   const slMul = 2 * vol;
   const tpMul = 3 * vol;
   const entry = currentPrice;
-  const stopLoss = action === "hold" ? entry : +(entry * (1 - dir * slMul)).toFixed(precisionFor(entry));
-  const takeProfit = action === "hold" ? entry : +(entry * (1 + dir * tpMul)).toFixed(precisionFor(entry));
+  const dp = precisionFor(symbol, entry);
+  const stopLoss = action === "hold" ? entry : +(entry * (1 - dir * slMul)).toFixed(dp);
+  const takeProfit = action === "hold" ? entry : +(entry * (1 + dir * tpMul)).toFixed(dp);
 
   const reasoning = [
     `Technical score ${tech.score >= 0 ? "+" : ""}${tech.score}: fast MA ${tech.fast.toFixed(4)} ${tech.fast > tech.slow ? ">" : "<"} slow MA ${tech.slow.toFixed(4)}, RSI(${cfg.rsi}) at ${tech.rsi.toFixed(1)}.`,
@@ -450,10 +477,21 @@ router.post("/bot/backtest", async (req, res) => {
   });
 });
 
-function precisionFor(base: number): number {
+/**
+ * Symbol-aware tick precision matching MT4/MT5 conventions:
+ * JPY-quoted pairs → 3 dp, non-JPY forex → 5 dp, metals → 2 dp,
+ * crypto / fallback by magnitude.
+ */
+function precisionFor(symbol: string, base: number): number {
+  const s = symbol.toUpperCase();
+  if (/JPY$/.test(s) && s.length === 6 && !s.startsWith("BTC") && !s.startsWith("ETH")) return 3;
+  if (/^X[A-Z]{2}USD$/.test(s)) return 2;
+  if (/^[A-Z]{6}$/.test(s) && /USD$|^USD/.test(s)) {
+    if (base >= 100) return 4;
+    return 5;
+  }
   if (base < 1) return 5;
   if (base < 10) return 4;
-  if (base < 1000) return 2;
   return 2;
 }
 

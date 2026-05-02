@@ -33,36 +33,59 @@ type AssetFilter = "all" | "forex" | "metals" | "crypto";
 
 const ALL_PAIRS: { symbol: string; type: AssetFilter }[] = [
   // Forex majors
-  { symbol: "USDZAR", type: "forex" }, { symbol: "EURZAR", type: "forex" },
-  { symbol: "GBPZAR", type: "forex" }, { symbol: "JPYZAR", type: "forex" },
-  { symbol: "CHFZAR", type: "forex" }, { symbol: "AUDZAR", type: "forex" },
-  { symbol: "CADZAR", type: "forex" }, { symbol: "NZDZAR", type: "forex" },
-  // Forex minors
-  { symbol: "SGDZAR", type: "forex" }, { symbol: "HKDZAR", type: "forex" },
-  { symbol: "CNYZAR", type: "forex" }, { symbol: "NOKZAR", type: "forex" },
-  { symbol: "SEKZAR", type: "forex" }, { symbol: "TRYZAR", type: "forex" },
-  { symbol: "INRZAR", type: "forex" }, { symbol: "MXNZAR", type: "forex" },
-  { symbol: "BRZAR",  type: "forex" },
-  // Metals
-  { symbol: "XAUZAR", type: "metals" }, { symbol: "XAGZAR", type: "metals" },
-  { symbol: "XPTZAR", type: "metals" }, { symbol: "XPDZAR", type: "metals" },
+  { symbol: "EURUSD", type: "forex" }, { symbol: "GBPUSD", type: "forex" },
+  { symbol: "AUDUSD", type: "forex" }, { symbol: "NZDUSD", type: "forex" },
+  { symbol: "USDJPY", type: "forex" }, { symbol: "USDCHF", type: "forex" },
+  { symbol: "USDCAD", type: "forex" },
+  // Forex crosses (minors)
+  { symbol: "EURGBP", type: "forex" }, { symbol: "EURJPY", type: "forex" },
+  { symbol: "GBPJPY", type: "forex" }, { symbol: "EURAUD", type: "forex" },
+  { symbol: "EURCHF", type: "forex" }, { symbol: "AUDJPY", type: "forex" },
+  { symbol: "CHFJPY", type: "forex" }, { symbol: "NZDJPY", type: "forex" },
+  // Forex exotics
+  { symbol: "USDZAR", type: "forex" }, { symbol: "USDTRY", type: "forex" },
+  { symbol: "USDMXN", type: "forex" }, { symbol: "USDSGD", type: "forex" },
+  { symbol: "USDHKD", type: "forex" }, { symbol: "USDCNH", type: "forex" },
+  { symbol: "USDNOK", type: "forex" }, { symbol: "USDSEK", type: "forex" },
+  // Metals (USD per troy oz)
+  { symbol: "XAUUSD", type: "metals" }, { symbol: "XAGUSD", type: "metals" },
+  { symbol: "XPTUSD", type: "metals" }, { symbol: "XPDUSD", type: "metals" },
   // Crypto
-  { symbol: "BTCZAR",  type: "crypto" }, { symbol: "ETHZAR",  type: "crypto" },
-  { symbol: "BNBZAR",  type: "crypto" }, { symbol: "SOLZAR",  type: "crypto" },
-  { symbol: "XRPZAR",  type: "crypto" }, { symbol: "ADAZAR",  type: "crypto" },
-  { symbol: "AVAXZAR", type: "crypto" }, { symbol: "DOTZAR",  type: "crypto" },
-  { symbol: "LINKZAR", type: "crypto" }, { symbol: "LTCZAR",  type: "crypto" },
-  { symbol: "XLMZAR",  type: "crypto" }, { symbol: "DOGEZAR", type: "crypto" },
+  { symbol: "BTCUSD",  type: "crypto" }, { symbol: "ETHUSD",  type: "crypto" },
+  { symbol: "BNBUSD",  type: "crypto" }, { symbol: "SOLUSD",  type: "crypto" },
+  { symbol: "XRPUSD",  type: "crypto" }, { symbol: "ADAUSD",  type: "crypto" },
+  { symbol: "AVAXUSD", type: "crypto" }, { symbol: "DOTUSD",  type: "crypto" },
+  { symbol: "LINKUSD", type: "crypto" }, { symbol: "LTCUSD",  type: "crypto" },
+  { symbol: "XLMUSD",  type: "crypto" }, { symbol: "DOGEUSD", type: "crypto" },
 ];
 
-const formatNum = (n: number, dp = 4) =>
-  Number(n).toLocaleString("en-ZA", { minimumFractionDigits: dp, maximumFractionDigits: dp });
-
-function fmtPrice(price: number): string {
-  if (price >= 10_000) return Number(price).toLocaleString("en-ZA", { maximumFractionDigits: 0 });
-  if (price >= 100)    return Number(price).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  if (price >= 1)      return Number(price).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-  return Number(price).toLocaleString("en-ZA", { minimumFractionDigits: 4, maximumFractionDigits: 5 });
+/**
+ * Symbol-aware price formatter matching MT4/MT5 conventions:
+ *   • JPY-quoted forex pairs → 3 dp (USDJPY 157.081)
+ *   • Non-JPY forex          → 5 dp (EURUSD 1.17244)
+ *   • Metals (XAU/XAG/XPT/XPD) → 2 dp
+ *   • Crypto / fallback by magnitude
+ */
+function fmtPrice(price: number, symbol?: string): string {
+  const s = (symbol ?? "").toUpperCase();
+  // JPY-quoted forex: 3 decimals (5-digit MT4/MT5 standard)
+  if (/JPY$/.test(s) && s.length === 6 && !s.startsWith("BTC") && !s.startsWith("ETH")) {
+    return Number(price).toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  }
+  // Metals: 2 decimals
+  if (/^X[A-Z]{2}USD$/.test(s)) {
+    return Number(price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  // Non-JPY forex: 5 decimals
+  if (/^[A-Z]{6}$/.test(s) && /USD$|^USD/.test(s) && !s.startsWith("BTC") && !s.startsWith("ETH")) {
+    if (price >= 100) return Number(price).toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+    return Number(price).toLocaleString("en-US", { minimumFractionDigits: 5, maximumFractionDigits: 5 });
+  }
+  // Crypto / fallback by magnitude
+  if (price >= 10_000) return Number(price).toLocaleString("en-US", { maximumFractionDigits: 0 });
+  if (price >= 100)    return Number(price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (price >= 1)      return Number(price).toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 5 });
+  return Number(price).toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 6 });
 }
 
 const ASSET_FILTER_LABELS: Record<AssetFilter, string> = {
@@ -127,7 +150,7 @@ function PricesTicker() {
                 <span className="text-[10px] font-mono text-muted-foreground uppercase">{q.symbol}</span>
                 <span className="text-[8px] font-mono text-muted-foreground/60 uppercase">{q.source === "live" ? "●" : q.source === "derived" ? "◈" : "○"}</span>
               </div>
-              <div className="text-sm font-mono font-medium tab-nums leading-tight">{fmtPrice(q.price)}</div>
+              <div className="text-sm font-mono font-medium tab-nums leading-tight">{fmtPrice(q.price, q.symbol)}</div>
               <div className={`text-[10px] font-mono mt-0.5 ${colour}`}>
                 {q.changePct === 0 ? "—" : `${up ? "▲" : "▼"} ${Math.abs(q.changePct).toFixed(3)}%`}
               </div>
@@ -163,7 +186,7 @@ export default function BotPage() {
             <Badge variant="outline" className="text-[9px] uppercase border-primary/40 text-primary font-mono">MT4 / MT5</Badge>
           </div>
           <p className="text-xs uppercase tracking-widest text-muted-foreground font-mono">
-            Hybrid macro + technical engine • Claude reads the calendar, indicators do the rest
+            Global FX • Metals • Crypto — hybrid macro + technical engine, AI reads the calendar
           </p>
         </div>
       </section>
@@ -272,8 +295,8 @@ function Overview({ goto }: { goto: (t: Tab) => void }) {
                     <td className="p-3 font-bold">{p.symbol}</td>
                     <td className={`p-3 uppercase font-bold ${p.side === "buy" ? "text-[#00c853]" : "text-[#ff3b30]"}`}>{p.side}</td>
                     <td className="p-3 text-right tab-nums">{p.volume.toFixed(2)}</td>
-                    <td className="p-3 text-right tab-nums">{formatNum(p.openPrice)}</td>
-                    <td className="p-3 text-right tab-nums">{formatNum(p.currentPrice)}</td>
+                    <td className="p-3 text-right tab-nums">{fmtPrice(p.openPrice, p.symbol)}</td>
+                    <td className="p-3 text-right tab-nums">{fmtPrice(p.currentPrice, p.symbol)}</td>
                     <td className={`p-3 text-right tab-nums font-bold ${p.profit >= 0 ? "text-[#00c853]" : "text-[#ff3b30]"}`}>{p.profit >= 0 ? "+" : ""}{p.profit.toFixed(2)}</td>
                   </tr>
                 ))}
@@ -304,10 +327,11 @@ function StatCard({ label, value, sub, tone, icon: Icon }: { label: string; valu
 
 /* ────── SIGNALS ────── */
 const PAIR_GROUPS: { label: string; type: AssetFilter; pairs: string[] }[] = [
-  { label: "Forex Majors", type: "forex", pairs: ["USDZAR","EURZAR","GBPZAR","JPYZAR","CHFZAR","AUDZAR","CADZAR","NZDZAR"] },
-  { label: "Forex Minors", type: "forex", pairs: ["SGDZAR","HKDZAR","CNYZAR","NOKZAR","SEKZAR","TRYZAR","INRZAR","MXNZAR","BRZAR"] },
-  { label: "Precious Metals", type: "metals", pairs: ["XAUZAR","XAGZAR","XPTZAR","XPDZAR"] },
-  { label: "Crypto", type: "crypto", pairs: ["BTCZAR","ETHZAR","BNBZAR","SOLZAR","XRPZAR","ADAZAR","AVAXZAR","DOTZAR","LINKZAR","LTCZAR","XLMZAR","DOGEZAR"] },
+  { label: "Forex Majors",  type: "forex",  pairs: ["EURUSD","GBPUSD","AUDUSD","NZDUSD","USDJPY","USDCHF","USDCAD"] },
+  { label: "Forex Crosses", type: "forex",  pairs: ["EURGBP","EURJPY","GBPJPY","EURAUD","EURCHF","AUDJPY","CHFJPY","NZDJPY"] },
+  { label: "Forex Exotics", type: "forex",  pairs: ["USDZAR","USDTRY","USDMXN","USDSGD","USDHKD","USDCNH","USDNOK","USDSEK"] },
+  { label: "Precious Metals", type: "metals", pairs: ["XAUUSD","XAGUSD","XPTUSD","XPDUSD"] },
+  { label: "Crypto", type: "crypto", pairs: ["BTCUSD","ETHUSD","BNBUSD","SOLUSD","XRPUSD","ADAUSD","AVAXUSD","DOTUSD","LINKUSD","LTCUSD","XLMUSD","DOGEUSD"] },
 ];
 
 function PairSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -331,7 +355,7 @@ function Signals() {
   const generate = useGenerateBotSignal();
   const dispatch = useDispatchBotSignal();
   const { toast } = useToast();
-  const [symbol, setSymbol] = useState("USDZAR");
+  const [symbol, setSymbol] = useState("EURUSD");
   const [timeframe, setTimeframe] = useState<"intraday" | "swing" | "position">("swing");
 
   const onGenerate = async () => {
@@ -415,12 +439,12 @@ function SignalRow({ signal, onDispatch, expanded }: { signal: BotSignal; onDisp
           <Badge variant="outline" className="text-[9px] uppercase border-primary/40 text-primary font-mono">{signal.confidence}% conf</Badge>
           {signal.status === "sent" && <Badge variant="outline" className="text-[9px] uppercase border-[#00c853]/50 text-[#00c853] font-mono">Sent</Badge>}
         </div>
-        <span className="text-[10px] font-mono text-muted-foreground shrink-0">{new Date(signal.createdAt).toLocaleString("en-ZA", { dateStyle: "short", timeStyle: "short" })}</span>
+        <span className="text-[10px] font-mono text-muted-foreground shrink-0">{new Date(signal.createdAt).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}</span>
       </div>
       <div className="grid grid-cols-3 md:grid-cols-5 gap-2 text-[11px] font-mono mb-2">
-        <Mini label="Entry" value={formatNum(signal.entry)} />
-        <Mini label="Stop" value={formatNum(signal.stopLoss)} tone="bad" />
-        <Mini label="Target" value={formatNum(signal.takeProfit)} tone="good" />
+        <Mini label="Entry" value={fmtPrice(signal.entry, signal.symbol)} />
+        <Mini label="Stop" value={fmtPrice(signal.stopLoss, signal.symbol)} tone="bad" />
+        <Mini label="Target" value={fmtPrice(signal.takeProfit, signal.symbol)} tone="good" />
         <Mini label="Tech" value={`${signal.techScore >= 0 ? "+" : ""}${signal.techScore}`} tone={signal.techScore >= 0 ? "good" : "bad"} />
         <Mini label="Macro" value={`${signal.macroScore >= 0 ? "+" : ""}${signal.macroScore}`} tone={signal.macroScore >= 0 ? "good" : "bad"} />
       </div>
@@ -486,7 +510,7 @@ function CalendarView() {
           <Card key={day} className={`border-border bg-card/50 shadow-none ${isPast ? "opacity-60" : ""}`}>
             <CardHeader className="py-2 px-4 border-b border-border/50 flex flex-row items-center justify-between">
               <CardTitle className="text-xs uppercase tracking-widest font-semibold flex items-center gap-2">
-                <span className="text-primary">{date.toLocaleDateString("en-ZA", { weekday: "short", day: "2-digit", month: "short" })}</span>
+                <span className="text-primary">{date.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short" })}</span>
                 {isToday && <Badge variant="outline" className="text-[9px] uppercase border-primary text-primary font-mono">Today</Badge>}
               </CardTitle>
               <span className="text-[10px] text-muted-foreground font-mono uppercase">{items.length} events</span>
@@ -505,7 +529,7 @@ function EventRow({ event, compact }: { event: EconomicEvent; compact?: boolean 
   const impactColour = event.impact === "high" ? "text-[#ff3b30] border-[#ff3b30]/40" : event.impact === "medium" ? "text-yellow-400 border-yellow-400/40" : "text-muted-foreground border-border/40";
   return (
     <div className="p-3 hover:bg-secondary/20 flex items-start gap-3">
-      <div className="text-[10px] font-mono text-muted-foreground tab-nums w-12 shrink-0">{new Date(event.time).toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit" })}</div>
+      <div className="text-[10px] font-mono text-muted-foreground tab-nums w-12 shrink-0">{new Date(event.time).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 mb-0.5">
           <span className="text-[10px] font-mono font-bold">{event.country}</span>
@@ -532,7 +556,7 @@ function EventRow({ event, compact }: { event: EconomicEvent; compact?: boolean 
 
 /* ────── BACKTEST ────── */
 function Backtest() {
-  const [symbol, setSymbol] = useState("USDZAR");
+  const [symbol, setSymbol] = useState("EURUSD");
   const [days, setDays] = useState(180);
   const run = useRunBacktest();
   const result = run.data;
@@ -614,8 +638,8 @@ function Backtest() {
                     <tr key={i} className="border-b border-border/20">
                       <td className="p-3 text-muted-foreground">{t.date}</td>
                       <td className={`p-3 uppercase font-bold ${t.side === "buy" ? "text-[#00c853]" : "text-[#ff3b30]"}`}>{t.side}</td>
-                      <td className="p-3 text-right tab-nums">{formatNum(t.entry)}</td>
-                      <td className="p-3 text-right tab-nums">{formatNum(t.exit)}</td>
+                      <td className="p-3 text-right tab-nums">{fmtPrice(t.entry, result.symbol)}</td>
+                      <td className="p-3 text-right tab-nums">{fmtPrice(t.exit, result.symbol)}</td>
                       <td className={`p-3 text-right tab-nums font-bold ${t.pnlPct >= 0 ? "text-[#00c853]" : "text-[#ff3b30]"}`}>{t.pnlPct >= 0 ? "+" : ""}{t.pnlPct.toFixed(2)}%</td>
                       <td className="p-3 text-muted-foreground truncate max-w-[200px]">{t.eventTitle}</td>
                     </tr>
